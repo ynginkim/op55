@@ -333,7 +333,7 @@ def spectrograms(wav, times, out):
 
 
 # ---------------------------------------------------------------- sound auditions (--sound)
-SOUND_VERIFY_VERSION = 1
+SOUND_VERIFY_VERSION = 2
 SEARCH_CENTS = 250
 # BS.1770 K-weighting at 48 kHz, the same two biquads as lib/dsp.mjs (b0, b1, b2, a1, a2)
 KWEIGHT = [(1.53512485958697, -2.69169618940638, 1.19839281085285, -1.69065929318241, 0.73248077421585),
@@ -367,6 +367,12 @@ def spectrum(mono, sr, pad=4):
     n = 1 << int(np.ceil(np.log2(len(mono) * pad)))
     X = np.abs(np.fft.rfft(mono * blackman_harris(len(mono)), n))
     return X, sr / n
+
+
+def one_sided(P, n):
+    """Squared magnitudes of an n-point rfft as power: every bin but DC and Nyquist also stands for its negative frequency."""
+    P[1:(n + 1) // 2] *= 2
+    return P
 
 
 def claim_partials(mono, f0, c, sr):
@@ -404,7 +410,7 @@ def claim_partials(mono, f0, c, sr):
 
 def claim_band(mono, f0, c, sr):
     X, df = spectrum(mono, sr)
-    P = X ** 2
+    P = one_sided(X ** 2, 2 * (len(X) - 1))
     f = np.arange(len(P)) * df
     sel = (f >= c["lo"] * f0) & (f <= c["hi"] * f0)
     lv = round(float(10 * np.log10(P[sel].sum() / P.sum() + 1e-30)), 2)

@@ -36,6 +36,11 @@ function audition(lib, id = 'fixture-sine') {
 const edit = (file, fn) => writeFileSync(file, fn(readFileSync(file, 'utf8')));
 const editSpec = (lib, id, fn) => edit(join(lib, id, 'sound.json'), s => JSON.stringify(fn(JSON.parse(s)), null, 2));
 const manifestOf = dir => JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'));
+function measured(lib, id) {
+  const a = audition(lib, id), r = measure(lib, a.dir);
+  assert.equal(r.status, 0, r.out);
+  return { ...JSON.parse(readFileSync(join(a.dir, 'checks.json'), 'utf8')), out: r.out, digest: a.digest };
+}
 
 // fixture-sine's voice with the sample expression, the right channel or the output buffers swapped out.
 const voice = ({ sample = 'params.level * vel * env * Math.sin(TAU * (f * t + ph))', right = 'L[i]', reuse = false } = {}) => `export const api = 1;
@@ -369,6 +374,14 @@ test('a failing claim blocks an approval but not a reject, and the reject withdr
   assert.equal(r.status, 0, r.out);
   assert.equal(statusOf(lib, 'fixture-sine/pure').status, 'rejected');
   refused(render(lib, { part: part() }), 'rejected', '소리가 너무 밋밋해요.');
+});
+
+test('band power counts DC once and other bins for both sides: 1 + sin puts -1.76 dB below f0', () => {
+  const lib = library();
+  makeSound(lib, 'dc-sine', voice({ sample: '0.3 * (1 + Math.sin(TAU * f * t))' }), s => ({ ...s, claims: [{ ...s.claims[1], id: 'dc-share', maxDb: -1.7 }] }));
+  const { claims: [c], out } = measured(lib, 'dc-sine');
+  assert.ok(Math.abs(c.measured.db - 10 * Math.log10(2 / 3)) < 0.005, `DC holds 2/3 of the power, measured ${c.measured.db} dB`);
+  assert.equal(c.pass, true, out);
 });
 
 test('verify.py --sound refuses claims edited after the audition', () => {
