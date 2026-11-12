@@ -90,7 +90,7 @@ A claim states a property the source states, with the source's own numbers, and 
 
 | Kind | Fields | Measures |
 | --- | --- | --- |
-| `partials` | `harmonic`, `count`, `expect: { cents: [...] }` or `{ outerCents: [lo, hi] }`, optional `levelsDb: { sideVsCentre }`, `tol: { cents, db? }` | the `count` strongest peaks within ±250 cents of `harmonic × f0` (long Blackman-Harris FFT, parabolic interpolation), in cents from `harmonic × f0`; with `levelsDb`, each side peak's level against the centre |
+| `partials` | `harmonic`, `count`, `expect: { cents: [...] }` or `{ outerCents: [lo, hi] }`, optional `levelsDb: { sideVsCentre }`, `tol: { cents, db? }` | the `count` strongest peaks within ±250 cents of `harmonic × f0` (long Blackman-Harris FFT, parabolic interpolation), in cents from `harmonic × f0`; with `levelsDb`, each side peak's level against the centre. A peak counts only if it is at least one main lobe (8 ÷ the probe's length in seconds, in Hz) from every stronger peak and less than 60 dB under the strongest; window sidelobes and envelope leakage sit below that. Stated peaks closer than one main lobe fail as unresolvable: lengthen `probe.dur` |
 | `band` | `lo`, `hi` (multiples of f0), exactly one of `maxDb`, `minDb` | power in `[lo·f0, hi·f0]` relative to total, in dB |
 
 Claims measure the probe's mono sum (left plus right). A probe whose channels cancel there fails, with that reason, and is not measured.

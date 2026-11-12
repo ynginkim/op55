@@ -335,6 +335,11 @@ def spectrograms(wav, times, out):
 # ---------------------------------------------------------------- sound auditions (--sound)
 SOUND_VERIFY_VERSION = 2
 SEARCH_CENTS = 250
+# A partial is a local maximum at least one Blackman-Harris main lobe (8 bins of the unpadded probe) from every stronger one,
+# and less than 60 dB under the strongest in the search range. Below that sit the window's sidelobes (-92 dB) and the leakage
+# of the voice's own envelope (-82 dB for fixture-sine's 0.2 s release); a component that far under a neighbour is masked.
+BH_LOBE_BINS = 8
+PARTIAL_FLOOR_DB = -60
 # BS.1770 K-weighting at 48 kHz, the same two biquads as lib/dsp.mjs (b0, b1, b2, a1, a2)
 KWEIGHT = [(1.53512485958697, -2.69169618940638, 1.19839281085285, -1.69065929318241, 0.73248077421585),
            (1.0, -2.0, 1.0, -1.99004745483398, 0.99007225036621)]
@@ -382,7 +387,13 @@ def claim_partials(mono, f0, c, sr):
     i1 = min(len(X) - 2, int(np.floor(h * 2 ** (SEARCH_CENTS / 1200) / df)))
     seg = X[i0 - 1:i1 + 2]
     loc = np.where((seg[1:-1] > seg[:-2]) & (seg[1:-1] >= seg[2:]))[0] + i0
-    top = loc[np.argsort(X[loc])[::-1][:c["count"]]]
+    lobe = BH_LOBE_BINS * sr / len(mono)
+    top = []
+    for i in loc[np.argsort(X[loc])[::-1]]:
+        if len(top) == c["count"] or (top and 20 * np.log10(X[i] / X[top[0]]) <= PARTIAL_FLOOR_DB):
+            break
+        if all(abs(i - j) * df >= lobe for j in top):
+            top.append(i)
     peaks = []
     for i in top:
         a, b_, g = (20 * np.log10(X[j] + 1e-30) for j in (i - 1, i, i + 1))
@@ -393,9 +404,13 @@ def claim_partials(mono, f0, c, sr):
     cents = [float(x) for x, _ in peaks]
     tol, exp = c["tol"], c["expect"]
     want = exp["cents"] if "cents" in exp else exp["outerCents"]
+    hz = sorted(h * 2 ** (x / 1200) for x in want)
+    gap = (min(np.diff(hz)) if "cents" in exp else (hz[-1] - hz[0]) / (c["count"] - 1)) if c["count"] > 1 else np.inf
     got = cents if "cents" in exp else (cents[:1] + cents[-1:] if cents else [])
-    ok = len(cents) == c["count"] and len(got) == len(want) and all(abs(g - w) <= tol["cents"] for g, w in zip(got, want))
+    ok = gap >= lobe and len(cents) == c["count"] and len(got) == len(want) and all(abs(g - w) <= tol["cents"] for g, w in zip(got, want))
     measured = {"cents": cents}
+    if gap < lobe:
+        measured["unresolvable"] = {"statedGapHz": float(gap), "resolvesHz": float(lobe)}
     if c.get("levelsDb"):
         centre = min(range(len(peaks)), key=lambda k: abs(peaks[k][0])) if peaks else None
         side = [float(lv - peaks[centre][1]) for k, (_, lv) in enumerate(peaks) if k != centre] if peaks else []
@@ -405,6 +420,8 @@ def claim_partials(mono, f0, c, sr):
     text = f"partials h{c['harmonic']} x {c['count']}: cents {' '.join(f'{x:+.2f}' for x in cents) or 'none found'} (stated {' '.join(f'{x:+g}' for x in want)}, tol {tol['cents']})"
     if "sideVsCentreDb" in measured:
         text += f", side vs centre {' '.join(f'{x:+.2f}' for x in measured['sideVsCentreDb'])} dB (stated {c['levelsDb']['sideVsCentre']:+g}, tol {tol['db']})"
+    if gap < lobe:
+        text += f"; unresolvable: stated peaks {gap:.2f} Hz apart, but a {len(mono) / sr:.2f} s probe separates peaks {lobe:.2f} Hz apart; lengthen probe.dur"
     return ok, measured, expected, tol, text
 
 

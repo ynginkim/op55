@@ -405,6 +405,19 @@ test('claims compare the measured value before rounding: +0.004 cents fails a 0.
   assert.equal(c.pass, false);
 });
 
+test('partials counts no window sidelobes: a pure sine fails a three-peak claim, and peaks too close to resolve fail as such', () => {
+  const lib = library();
+  editSpec(lib, 'fixture-sine', s => ({ ...s, claims: [
+    { ...s.claims[0], id: 'three-close', count: 3, expect: { cents: [-10, 0, 10] }, tol: { cents: 3 } },
+    { ...s.claims[0], id: 'three-apart', count: 3, expect: { cents: [-40, 0, 40] }, tol: { cents: 3 } },
+  ] }));
+  const { claims: [close, apart], out } = measured(lib, 'fixture-sine');
+  assert.equal(close.pass, false, out);
+  assert.match(out, /three-close: .*unresolvable/);
+  assert.equal(apart.pass, false, out);
+  assert.equal(apart.measured.cents.length, 1, `a pure sine has one partial, found ${apart.measured.cents}`);
+});
+
 test('verify.py --sound refuses claims edited after the audition', () => {
   const lib = library(), a = audition(lib);
   editSpec(lib, 'fixture-sine', s => ({ ...s, claims: s.claims.slice(0, 1) }));
