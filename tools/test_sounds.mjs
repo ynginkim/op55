@@ -397,6 +397,14 @@ test('fitness measures each channel: an inverted right channel writes valid JSON
   assert.equal(r.status, 0, r.out);
 });
 
+test('claims compare the measured value before rounding: +0.004 cents fails a 0.001-cent tolerance', () => {
+  const lib = library();
+  editSpec(lib, 'fixture-sine', s => ({ ...s, constants: { ...s.constants, a4: { ...s.constants.a4, value: 440 * 2 ** (0.004 / 1200) } }, claims: [{ ...s.claims[0], tol: { cents: 0.001 } }] }));
+  const { claims: [c] } = measured(lib, 'fixture-sine');
+  assert.ok(Math.abs(c.measured.cents[0] - 0.004) < 0.0005, `measured ${c.measured.cents[0]} cents`);
+  assert.equal(c.pass, false);
+});
+
 test('verify.py --sound refuses claims edited after the audition', () => {
   const lib = library(), a = audition(lib);
   editSpec(lib, 'fixture-sine', s => ({ ...s, claims: s.claims.slice(0, 1) }));

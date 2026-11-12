@@ -390,7 +390,7 @@ def claim_partials(mono, f0, c, sr):
         p = 0.5 * (a - g) / d if d != 0 else 0.0
         peaks.append((1200 * np.log2((i + p) * df / h), b_ - 0.25 * (a - g) * p))
     peaks.sort()
-    cents = [round(float(x), 2) + 0.0 for x, _ in peaks]
+    cents = [float(x) for x, _ in peaks]
     tol, exp = c["tol"], c["expect"]
     want = exp["cents"] if "cents" in exp else exp["outerCents"]
     got = cents if "cents" in exp else (cents[:1] + cents[-1:] if cents else [])
@@ -398,7 +398,7 @@ def claim_partials(mono, f0, c, sr):
     measured = {"cents": cents}
     if c.get("levelsDb"):
         centre = min(range(len(peaks)), key=lambda k: abs(peaks[k][0])) if peaks else None
-        side = [round(float(lv - peaks[centre][1]), 2) for k, (_, lv) in enumerate(peaks) if k != centre] if peaks else []
+        side = [float(lv - peaks[centre][1]) for k, (_, lv) in enumerate(peaks) if k != centre] if peaks else []
         measured["sideVsCentreDb"] = side
         ok = ok and all(abs(x - c["levelsDb"]["sideVsCentre"]) <= tol["db"] for x in side)
     expected = {**exp, **({"levelsDb": c["levelsDb"]} if c.get("levelsDb") else {})}
@@ -413,7 +413,7 @@ def claim_band(mono, f0, c, sr):
     P = one_sided(X ** 2, 2 * (len(X) - 1))
     f = np.arange(len(P)) * df
     sel = (f >= c["lo"] * f0) & (f <= c["hi"] * f0)
-    lv = round(float(10 * np.log10(P[sel].sum() / P.sum() + 1e-30)), 2)
+    lv = float(10 * np.log10(P[sel].sum() / P.sum() + 1e-30))
     bound = ("maxDb", c["maxDb"]) if "maxDb" in c else ("minDb", c["minDb"])
     ok = lv <= bound[1] if bound[0] == "maxDb" else lv >= bound[1]
     text = f"band {c['lo']:g}-{c['hi']:g} f0: {lv:+.1f} dB of total power ({'max' if bound[0] == 'maxDb' else 'min'} {bound[1]:+g})"
