@@ -380,6 +380,10 @@ def one_sided(P, n):
     return P
 
 
+def signed2(x):
+    return f"{round(x, 2) + 0.0:+.2f}"
+
+
 def claim_partials(mono, f0, c, sr):
     X, df = spectrum(mono, sr)
     h = c["harmonic"] * f0
@@ -417,9 +421,9 @@ def claim_partials(mono, f0, c, sr):
         measured["sideVsCentreDb"] = side
         ok = ok and all(abs(x - c["levelsDb"]["sideVsCentre"]) <= tol["db"] for x in side)
     expected = {**exp, **({"levelsDb": c["levelsDb"]} if c.get("levelsDb") else {})}
-    text = f"partials h{c['harmonic']} x {c['count']}: cents {' '.join(f'{x:+.2f}' for x in cents) or 'none found'} (stated {' '.join(f'{x:+g}' for x in want)}, tol {tol['cents']})"
+    text = f"partials h{c['harmonic']} x {c['count']}: cents {' '.join(signed2(x) for x in cents) or 'none found'} (stated {' '.join(f'{x:+g}' for x in want)}, tol {tol['cents']})"
     if "sideVsCentreDb" in measured:
-        text += f", side vs centre {' '.join(f'{x:+.2f}' for x in measured['sideVsCentreDb'])} dB (stated {c['levelsDb']['sideVsCentre']:+g}, tol {tol['db']})"
+        text += f", side vs centre {' '.join(signed2(x) for x in measured['sideVsCentreDb'])} dB (stated {c['levelsDb']['sideVsCentre']:+g}, tol {tol['db']})"
     if gap < lobe:
         text += f"; unresolvable: stated peaks {gap:.2f} Hz apart, but a {len(mono) / sr:.2f} s probe separates peaks {lobe:.2f} Hz apart; lengthen probe.dur"
     return ok, measured, expected, tol, text
