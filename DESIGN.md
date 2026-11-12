@@ -69,7 +69,7 @@ op55는 누가 자기를 쓰는지 모르는 공개 skillset이다. 약속하는
 | 결정 | 이유 |
 | --- | --- |
 | 폴더, frontmatter `name`, `agents/openai.yaml`, output-contract, skillset.json의 진입 정책을 바꿨다 | 공개 인터페이스의 skill 이름이다. 0.x에서는 MINOR를 올리는 breaking change다(RELEASING.md) |
-| `op55-mode`를 `portability.forbidden`에 넣었다 | 현재 문서에 옛 이름이 남으면 `scripts/check.py`가 실패한다. 예외는 이전 이름을 안내하는 README 두 개다 |
+| `op55-mode`를 `portability.forbidden`에 넣고 `agents/*.yaml`을 검사 범위에 더했다 | `scripts/check.py`가 검사하는 파일(skills, README, THIRD_PARTY.md, CONTRIBUTING.md, tools, workflows)에 옛 이름이 남으면 실패한다. 예외는 이전 이름을 안내하는 README 두 개다. DESIGN.md와 CHANGELOG.md는 검사 범위 밖이라 기록을 그대로 둘 수 있다 |
 | 이 문서의 과거 결정·검증 기록과 CHANGELOG 0.2.0은 옛 이름 그대로 둔다 | 그때 실제로 쓴 이름이다. 기록을 고쳐 쓰면 무엇을 시험했는지가 틀려진다 |
 | playbook, 작업 skill, principle, 엔진은 바꾸지 않았다 | 이름만 바꾼다. `tools/regress.sh`의 세 hash가 그대로인지로 확인한다 |
 
@@ -141,7 +141,7 @@ leaf skill과 principle의 자동 호출은 `false`다.
 | 소비자 | 가정하던 것 | 상태 |
 | --- | --- | --- |
 | tools/regress.sh, tools/art/demo-video.sh | skills/op55/scripts | 고침 |
-| README.md, README.ko.md | skill 하나, 예전 링크와 트리, `/op55` | 고침: 여덟 skill 설치, `/op55-mode`, 예전 사본 제거 명령 |
+| README.md, README.ko.md | skill 하나, 예전 링크와 트리, `/op55` | 고침: 여덟 skill 설치, `/op55-mode`, 예전 사본 제거 명령. 2026-11-12부터 입구는 `/btv-mode`이고 0.2 사본은 `remove op55-mode`로 지운다 |
 | THIRD_PARTY.md | vendor와 fonts의 예전 경로 | 고침 |
 | skills/resolve-op55-tools/scripts/vendor/README.md | 재빌드 예시의 출력 경로 | 고침. 문서만 바꾸고 vendor 바이트는 그대로다. PR #3도 이 파일에 fflate 문장을 더했다 |
 | PR #3이 더한 CONTRIBUTING.md, tools/test_regress.py, .github/workflows/check.yml | skills/op55/scripts | 고침. check.yml은 main의 문법 검사·macOS 음질 회귀 job에 skillset job을 더한 한 파일이다. CONTRIBUTING.md에 skillset 검사 두 줄을 더했다 |

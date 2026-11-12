@@ -85,7 +85,7 @@ npx skills@1.7.4 add ynginkim/op55        # Claude Code를 고른다(또는 -a c
 
 처음 쓸 때 Claude가 `resolve-op55-tools`의 `setup.mjs`를 돌려 사운드폰트 뱅크(88MB)를 `~/.cache/op55/banks`에 받는다. 필요한 것은 Node 18 이상, Python 3과 numpy, ffmpeg다(선택 기능인 미리보기 영상에는 Pillow도 필요하다).
 
-**예전 버전에서 옮겨 올 때.** 입구 이름은 0.1에서 `/op55`, 0.2에서 `/op55-mode`였고 지금은 `/btv-mode`다. `add` 명령을 다시 실행해 새 세트를 받은 뒤, 예전 사본이 새 스킬을 가리지 않도록 지운다. 0.2에서 왔으면 `npx skills@1.7.4 remove op55-mode`, 0.1에서 왔으면 `npx skills@1.7.4 remove op55`이고, 전역에 설치했으면 `-g`를 붙인다. 악보와 뱅크 캐시는 그대로 남는다.
+**예전 버전에서 옮겨 올 때.** 입구 이름은 0.1에서 `/op55`, 0.2에서 `/op55-mode`였고 지금은 `/btv-mode`다. `add` 명령을 다시 실행해 새 세트를 받은 뒤, 예전 사본이 새 스킬을 가리지 않도록 지운다. 0.2에서 왔으면 `npx skills@1.7.4 remove op55-mode`, 0.1에서 왔으면 `npx skills@1.7.4 remove op55`이고, 전역에 설치했으면 `-g`를 붙인다. 직접 쓴 파일(프로젝트의 CLAUDE.md나 AGENTS.md, 스크립트, 다른 스킬 세트)이 `/op55-mode`나 `$op55-mode`를 부르면 새 이름으로 바꾼다. 악보와 뱅크 캐시는 그대로 남는다.
 
 ## 동작 방식
 

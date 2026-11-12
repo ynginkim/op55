@@ -6,7 +6,7 @@ Changes are grouped using [Keep a Changelog](https://keepachangelog.com/en/1.1.0
 
 ### Changed
 - **Breaking:** the entry skill `op55-mode` is now `btv-mode`: `/btv-mode` in Claude Code and `$btv-mode` in Codex. Its playbooks, the work skills, the principles and the render engine are unchanged, and the three example renders keep their approved hashes. After running `add` again, remove the old copy with `npx skills@1.7.4 remove op55-mode` (add `-g` for a global install).
-- `scripts/check.py` now fails if `op55-mode` appears in a current doc. Only the README upgrade notes may name it.
+- `skillset.json` now forbids `op55-mode` in the files `scripts/check.py` lints (skills including `agents/*.yaml`, READMEs, tools, workflows). Only the README upgrade notes may name it. DESIGN.md and CHANGELOG.md are outside that scope and keep their records.
 
 ## [0.2.0] - 2026-10-25
 
