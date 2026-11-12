@@ -514,8 +514,8 @@ export async function recordVerdict(id, { audition, clip, verdict, words }) {
   if (manifest.sound !== id || manifest.digest !== audition) throw new Error(`${adir}/manifest.json belongs to another audition`);
   const c = manifest.clips.find(x => x.n === clip);
   if (!c) throw new Error(`audition ${audition} has clips 1-${manifest.clips.length}, not ${clip}`);
-  const wav = join(adir, c.file);
-  if (!existsSync(wav) || sha256(readFileSync(wav)) !== c.sha256) throw new Error(`${c.file} is not the file the user heard (its sha256 differs from the manifest); audition again and ask again`);
+  const wav = join(adir, c.file), heard = existsSync(wav) ? readFileSync(wav) : null;
+  if (!heard || sha256(heard) !== c.sha256) throw new Error(`${c.file} is not the file the user heard (its sha256 differs from the manifest); audition again and ask again`);
 
   let checks = null, fitness = null, report = null;
   if (existsSync(join(adir, 'checks.json'))) {
@@ -531,8 +531,11 @@ export async function recordVerdict(id, { audition, clip, verdict, words }) {
   }
   const preset = Object.entries(pkg.spec.presets).find(([, p]) => recipeOf(pkg, p).digest === c.recipe.digest);
   if (!preset) throw new Error(`clip ${clip} was rendered from a voice.mjs or values that ${id} no longer has (voice.mjs or sound.json changed since audition ${audition}); audition again and ask again`);
-  const render = renderProof(pkg, await loadVoice(pkg), preset[1]).render;
+  const pcm = renderProof(pkg, await loadVoice(pkg), preset[1]), render = pcm.render;
   if (render !== c.render) throw new Error(`clip ${clip} no longer renders the same samples (op55 or Node changed since audition ${audition}); audition again and ask again`);
+  // The binding: the file the user heard is, byte for byte, the clip this preset renders now. Manifest fields can only refuse.
+  if (!(Number.isFinite(manifest.levelLufs) && clipWav(pcm, manifest.levelLufs).equals(heard)))
+    throw new Error(`${c.file} is not what preset "${preset[0]}" renders now, so the user has not heard it; audition again and ask again`);
 
   const recipe = recipeOf(pkg, preset[1]);
   const line = { v: 1, at: new Date().toISOString(), sound: id, preset: preset[0], clip, audition, verdict, words, recipe, render, checks, fitness };

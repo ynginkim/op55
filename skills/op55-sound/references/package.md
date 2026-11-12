@@ -112,7 +112,7 @@ Exit codes: 0 done, 1 refused (the message says why and what to do), 2 usage.
 
 - `audition` renders each preset's proof phrase twice and refuses if the two differ. Clips are loudness-matched to -20 LUFS. When a clip would then peak above -1 dBFS, every clip of that audition moves down to one lower target, so they stay matched and none clips; the output and the manifest's `levelLufs` give the target used, and each clip's peak. The digest covers every input and every render, so a changed sound gets a new folder. If an existing folder's files no longer match its manifest, it refuses; move that folder aside.
 - `verify.py --sound` measures the claims recorded in the manifest and refuses if `sound.json` claims changed since the audition.
-- `verdict --approve` refuses unless every claim passed in that audition's `checks.json`, the clip file is unchanged, and a fresh render of the current package reproduces the clip's recipe and render. `--change` and `--reject` are always accepted. `--words` is required.
+- `verdict --approve` refuses unless every claim passed in that audition's `checks.json`, the clip file is unchanged, and a fresh render of that preset in the current package rebuilds the clip file byte for byte, so the approval names exactly the samples the user heard. `--change` and `--reject` are always accepted. `--words` is required.
 
 ## Status and the gate
 

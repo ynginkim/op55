@@ -330,6 +330,19 @@ test('audition, measure and approve: verify.py --sound writes the claims, and ve
   assert.equal(render(lib, { part: part({ preset: 'bright', recipe: statusOf(lib, 'fixture-sine/bright').pin }) }).status, 0);
 });
 
+test('verdict binds to the clip file itself: a manifest pointed at an unheard render cannot approve it', () => {
+  const lib = library(), heard = audition(lib);
+  assert.equal(measure(lib, heard.dir).status, 0);
+  edit(join(lib, 'fixture-sine/voice.mjs'), s => s.replace('params.h2 * Math.sin(2 * TAU', 'params.h2 * Math.sin(3 * TAU'));
+  const unheard = manifestOf(audition(lib).dir).clips[1], m = manifestOf(heard.dir);
+  Object.assign(m.clips[1], { recipe: unheard.recipe, render: unheard.render });
+  writeFileSync(join(heard.dir, 'manifest.json'), JSON.stringify(m));
+  const r = sounds(lib, 'verdict', 'fixture-sine', '--audition', heard.digest, '--clip', '2', '--approve', '--words', '2번 좋아요.');
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, /clip-2\.wav is not what preset "bright" renders now/);
+  assert.equal(statusOf(lib, 'fixture-sine/bright').status, 'unheard');
+});
+
 test('verdict refuses a clip whose proof no longer renders the samples in the manifest', () => {
   const lib = library(), a = audition(lib);
   assert.equal(measure(lib, a.dir).status, 0);
