@@ -37,7 +37,7 @@ const edit = (file, fn) => writeFileSync(file, fn(readFileSync(file, 'utf8')));
 const editSpec = (lib, id, fn) => edit(join(lib, id, 'sound.json'), s => JSON.stringify(fn(JSON.parse(s)), null, 2));
 
 const LINE = [60, 64, 67, 72].map((midi, i) => ({ t: 0.5 + i * 0.4, dur: 0.35, midi, vel: 0.8 }));
-function score({ part, events = LINE, composeThrows = false, compose = null }) {
+function score({ part, events = LINE, composeThrows = false, compose = null, ensemble = { lead: part }, more = {} }) {
   return `export const grid = { bpm: 120, t0: 0.5, beatsPerBar: 4, firstDownbeat: 0 };
 export const duration = 2.5;
 export const seed = 'sounds-test';
@@ -46,11 +46,11 @@ export const space = {
   hall: { len: 0.03, rtLow: 0.03, rtMid: 0.03, rtHigh: 0.02, early: [], gain: 0.2 },
   delay: { sixteenths: 1, fb: 0, lp: 2000, wet: 0 },
 };
-export const ensemble = { lead: ${JSON.stringify(part)} };
+export const ensemble = ${JSON.stringify(ensemble)};
 export async function compose() {
   ${composeThrows ? "throw new Error('compose ran');" : ''}
   ${compose ?? ''}
-  return { events: { lead: ${JSON.stringify(events)} } };
+  return { events: ${JSON.stringify({ ...(ensemble.lead && { lead: events }), ...more })} };
 }
 `;
 }
@@ -89,6 +89,15 @@ test('an approved preset renders in a cue, and music.meta.json describes and cre
   assert.equal(c.sources.iso16.url, 'https://www.iso.org/standard/3601.html');
   assert.deepEqual(c.constants.a4, { value: 440, source: 'iso16: clause 1, A4 = 440 Hz' });
   assert.equal(typeof c.constants.release.guess, 'string');
+});
+
+test('compose() may still add sampled parts to ensemble, with or without a library sound part', () => {
+  const add = "ensemble.strings = { bank: 'gm', preset: 'Slow Strings' };", more = { strings: [{ t: 0.5, dur: 1, midi: 60, vel: 0.7 }] };
+  for (const [ensemble, credited] of [[{}, ['gm']], [{ lead: part() }, ['gm', 'fixture-sine']]]) {
+    const r = render(FIXTURES, { ensemble, compose: add, more }, ['--mute', 'strings']);
+    assert.equal(r.status, 0, r.out);
+    assert.deepEqual(r.meta.credits.map(c => c.bank ?? c.sound), credited);
+  }
 });
 
 test('a non-null credit is printed as credit required, and changing it keeps the approval', () => {

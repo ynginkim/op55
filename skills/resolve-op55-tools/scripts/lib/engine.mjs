@@ -43,15 +43,7 @@ export function ccRamp(cc, t0, t1, v0, v1, { step = 0.02, curve = 'smooth' } = {
 
 // A part with `sound` is a library sound (lib/sounds.mjs); every other part is sampled and reaches sampler.mjs unchanged.
 const isSoundPart = p => p != null && typeof p === 'object' && 'sound' in p;
-
-export function parseEnsemble(raw) {
-  const sampled = {}, sound = {};
-  for (const [k, p] of Object.entries(raw || {})) {
-    if (INSTRUMENTS[k]) throw new Error(`ensemble.${k}: name clashes with the built-in synth voice "${k}"; rename the part`);
-    (isSoundPart(p) ? sound : sampled)[k] = p;
-  }
-  return { sampled, sound };
-}
+const partsWhere = (ensemble, keep) => Object.fromEntries(Object.entries(ensemble || {}).filter(([, p]) => keep(p)));
 
 export function describe(mod, grid) {
   const at = x => (x.t != null ? x.t : grid.bar(x.bar ?? 0, x.beat ?? 0));
@@ -69,8 +61,8 @@ export function describe(mod, grid) {
 export async function renderScore(mod, { stems = [], mute = new Set(), log = () => {} } = {}) {
   if (typeof mod.compose !== 'function') throw new Error('score must export compose(bgm)');
   if (!(mod.duration > 0)) throw new Error('score must export duration (seconds)');
-  const { sampled: ensemble, sound } = parseEnsemble(mod.ensemble);
-  const sounds = {};
+  // Sound parts pass the gate before compose() runs. Sampled parts are read after it, as before, so compose() may still add them.
+  const sound = partsWhere(mod.ensemble, isSoundPart), sounds = {};
   if (Object.keys(sound).length) {
     const { loadApproved } = await import('./sounds.mjs');
     for (const [name, part] of Object.entries(sound)) sounds[name] = await loadApproved(name, part);
@@ -94,6 +86,8 @@ export async function renderScore(mod, { stems = [], mute = new Set(), log = () 
   const mx = new Mixer(N, stems);
   const GAIN = { ...DEFAULT_MIX, ...(mod.mix || {}) };
   const ctx = { padCut: out.padCut || (() => 1200) };
+  for (const k of Object.keys(mod.ensemble || {})) if (INSTRUMENTS[k]) throw new Error(`ensemble.${k}: name clashes with the built-in synth voice "${k}"; rename the part`);
+  const ensemble = partsWhere(mod.ensemble, p => !isSoundPart(p));
   const counts = {};
   for (const [name, list] of Object.entries(events)) {
     const fn = INSTRUMENTS[name], part = ensemble[name], snd = sounds[name];
