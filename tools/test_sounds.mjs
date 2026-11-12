@@ -317,3 +317,14 @@ test('verdicts.jsonl: a truncated last line is skipped; a corrupt middle line st
   writeFileSync(file, `not json\n${readFileSync(file, 'utf8')}`);
   refused(render(lib, { part: part() }), 'verdicts.jsonl line 1 is not JSON');
 });
+
+test('a verdict recorded after a crash mid-append drops the torn line, so the log stays readable', () => {
+  const lib = library(), file = join(lib, 'fixture-sine/verdicts.jsonl'), a = audition(lib);
+  appendFileSync(file, '{"v":1,"at":"2026-');
+  const r = sounds(lib, 'verdict', 'fixture-sine', '--audition', a.digest, '--clip', '1', '--reject', '--words', '다시 만들어 주세요.');
+  assert.equal(r.status, 0, r.out);
+  assert.equal(statusOf(lib, 'fixture-sine/pure').status, 'rejected');
+  const rows = readFileSync(file, 'utf8').split('\n');
+  assert.equal(rows.pop(), '', 'the log ends with a newline');
+  assert.deepEqual(rows.map(row => JSON.parse(row).verdict), ['approve', 'reject']);
+});

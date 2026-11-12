@@ -13,7 +13,7 @@
 //   VerdictLine  { v: 1, at, sound, preset, clip, audition, verdict, words, recipe, render, checks, fitness }
 //   Status       { state: approved | change | rejected | stale | unheard | broken, changed?, line?, error? }
 import { createHash } from 'node:crypto';
-import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, truncateSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { SR, TAU, mtof, db, clamp, smooth, blep, SVF, biquad, butterHP, noise, makeRng, getSeed, setSeed, blockPower, integrated, writeWav24 } from './dsp.mjs';
@@ -263,14 +263,12 @@ function renderProbe(pkg, factory, claim) {
 function readVerdicts(pkg) {
   const file = join(pkg.dir, 'verdicts.jsonl');
   if (!existsSync(file)) return [];
-  const rows = readFileSync(file, 'utf8').split('\n'), out = [];
+  // Text after the last newline is a crash mid-append, never a verdict; recordVerdict drops it before it appends.
+  const rows = readFileSync(file, 'utf8').split('\n').slice(0, -1), out = [];
   rows.forEach((row, i) => {
     if (!row.trim()) return;
     let line;
-    try { line = JSON.parse(row); } catch {
-      if (i === rows.length - 1) return;          // a last line with no newline is a crash mid-append, never a verdict
-      throw new Error(`${pkg.id}/verdicts.jsonl line ${i + 1} is not JSON; the log is append-only, so restore it rather than edit it`);
-    }
+    try { line = JSON.parse(row); } catch { throw new Error(`${pkg.id}/verdicts.jsonl line ${i + 1} is not JSON; the log is append-only, so restore it rather than edit it`); }
     if (!(line?.v === 1 && VERDICT_STATE[line.verdict] && typeof line.preset === 'string' && typeof line.render === 'string' && typeof line.recipe?.digest === 'string' && typeof line.recipe.voice === 'string'))
       throw new Error(`${pkg.id}/verdicts.jsonl line ${i + 1} is not a verdict line`);
     if (line.sound === pkg.id) out.push(line);
@@ -524,6 +522,8 @@ export async function recordVerdict(id, { audition, clip, verdict, words }) {
 
   const recipe = recipeOf(pkg, preset[1]);
   const line = { v: 1, at: new Date().toISOString(), sound: id, preset: preset[0], clip, audition, verdict, words, recipe, render, checks, fitness };
-  appendFileSync(join(pkg.dir, 'verdicts.jsonl'), JSON.stringify(line) + '\n');
+  const log = join(pkg.dir, 'verdicts.jsonl');
+  if (existsSync(log)) { const b = readFileSync(log), keep = b.lastIndexOf(0x0a) + 1; if (keep < b.length) truncateSync(log, keep); }
+  appendFileSync(log, JSON.stringify(line) + '\n');
   return { line, status: statusOf(readVerdicts(pkg), preset[0], recipe, render) };
 }
