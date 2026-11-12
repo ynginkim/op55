@@ -53,6 +53,10 @@ node "$S/banks.mjs" gm strings  # bank 안의 preset 찾기(bankMSB:program 이�
 
 setup은 새로 받은 파일의 SHA-256을 확인한다. 이미 있는 파일은 크기만 보고 건너뛴다. 매번 hash를 검사한다고 보고하지 않는다. 기본 bank는 무료이고 처음 쓸 때 받는 것이 원래 동작이다. 음악 생성 API 비용은 없지만 다운로드, 디스크, CPU 시간은 든다.
 
+## 소리 라이브러리
+
+mz-mode가 만든 소리는 `$OP55_SOUNDS`, 없으면 홈 폴더의 .op55/sounds에 소리마다 한 폴더로 둔다. 사용자의 개인 폴더이고 판정 기록이 들어 있으니 프로젝트나 공개 저장소에 복사하지 않는다. 형식의 정본은 `../op55-sound/references/package.md`다. 예제 패키지는 `scripts/examples/sounds/`에 있다(판정 기록 없음).
+
 ## 명령
 
 명령은 이 표를 그대로 복사한다. 경로 부분만 실제 프로젝트에 맞춘다.
@@ -65,12 +69,16 @@ setup은 새로 받은 파일의 SHA-256을 확인한다. 이미 있는 파일�
 | 원인 층 진단 | `node "$S/render.mjs" --score audio/music/score.mjs --mute <name> --no-analysis --out dbg/<name>.wav` | 진단 렌더마다 WAV 하나. 납품 폴더에 쓰지 않는다 |
 | 검수 | `python3 "$S/verify.py" audio/music/music.wav --analysis audio/music/analysis.json --waveform-png --spec 0,30` | 미측정. 실제 작업에서 시간을 기록 |
 | preview(요청 시만) | `python3 "$S/preview.py" audio/music/music.wav --check` | 1분 약 2.5 MB, 약 20초 |
+| 승인된 소리 목록 | `node "$S/sounds.mjs"` (모든 상태는 `--all`, 기계용은 `--json`) | 소리마다 증거 구절 렌더 한 번 |
+| 소리 오디션 | `node "$S/sounds.mjs" audition <id>` | Super Saw 8 클립 81.6초 분량 렌더. 실측 시간은 기록하지 않음 |
+| 소리 측정 | `python3 "$S/verify.py" --sound "<라이브러리>/<id>/auditions/<digest>"` | 미측정 |
+| 판정 기록 | `node "$S/sounds.mjs" verdict <id> --audition <digest> --clip <n> --approve\|--change\|--reject --words "<사용자의 말>"` | 렌더 한 번 |
 
 render.mjs는 score 모듈을 import해서 실행한다. 이번 작업에서 쓰지 않았거나 사용자가 주지 않은 score는 코드로 보고 먼저 읽는다.
 
 ## 라이선스와 금지
 
-- 음악 생성 서비스를 부르지 않는다. loop나 sample pack을 받지 않는다. 라이선스를 확인하지 않은 오디오를 쓰지 않는다. 쓸 수 있는 소리는 `scripts/lib/banks.mjs`의 bank와 synth voice뿐이다.
+- 음악 생성 서비스를 부르지 않는다. loop나 sample pack을 받지 않는다. 라이선스를 확인하지 않은 오디오를 쓰지 않는다. 쓸 수 있는 소리는 `scripts/lib/banks.mjs`의 bank, synth voice, 소리 라이브러리에서 사용자가 승인한 프리셋뿐이다.
 - 엔진 notices는 `scripts/vendor/spessasynth_core.LICENSE`, `scripts/vendor/stb-vorbis.LICENSE`, `scripts/vendor/README.md`에 있다. 폰트는 `assets/fonts/OFL-InstrumentSerif.txt`, `assets/fonts/OFL-JetBrainsMono.txt`(SIL OFL 1.1)다.
 - bank 라이선스의 현재 원문과 배포 URL은 결과물을 외부에 배포하기 직전에 공식 출처에서 다시 확인한다.
 - 설치본의 scripts를 고치지 않는다. 엔진을 바꾸는 일은 op55 저장소에서 승인 hash 회귀(tools/regress.sh)로 확인하는 별도 작업이다.

@@ -2,7 +2,8 @@
   "schema_version": 1,
   "language": "ko",
   "entry_policy": {
-    "btv-mode": true
+    "btv-mode": true,
+    "mz-mode": true
   },
   "adapters": [
     {
@@ -10,7 +11,8 @@
       "consumers": [
         "op55-compose",
         "op55-render",
-        "op55-verify"
+        "op55-verify",
+        "op55-sound"
       ]
     }
   ],

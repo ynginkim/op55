@@ -113,6 +113,19 @@ Rendering: each part gets its own SpessaSynth instance (built-in reverb/chorus o
 
 Level guide: a sampled part at `gain` 1 and vel 0.6 sits close to the synth `piano` at its default mix (about -17 LUFS as a stem); a held `sub` bass at vel 0.8 is about 5 dB louder.
 
+## Library sounds (`ensemble`)
+
+A sound the user approved in mz-mode is an `ensemble` part with `sound` where a sampled part has `bank`:
+
+```js
+export const ensemble = {
+  lead: { sound: 'supersaw', preset: 'os2-hphalf-w0', recipe: '1a2b3c4d', pan: 0.05, sends: { hall: 0.25 } },
+};
+// events.lead = [{ t, dur, midi, vel }, ...]   notes only, midi inside the sound's register
+```
+
+Copy `sound`, `preset` and `recipe` from `node "$S/sounds.mjs"`. The part takes only `sound`, `preset`, `recipe`, `pan`, `gain`, `sends`; events are `{ t, dur, midi, vel? }`. Render stops before `compose()` if the sound is not approved, the pin does not match, or a note leaves the register. The full rules are in the op55-sound skill's package reference, section "In a score".
+
 ## Loudness shape, automation, master, space
 
 - `levels.points` are relative LU targets per bar span. The renderer measures each span, trims it toward the shape (clamped ±9 dB), applies `automation(t, gDb)`, then normalises the whole file. Leave room: quiet sections -8 to -10, big ones -2 to 0.

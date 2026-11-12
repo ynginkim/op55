@@ -19,7 +19,7 @@ A Claude skillset. No music APIs, no loops, no stock tracks. Same score, same by
 
 **Opus 5.5 → Op. 55.**
 
-Op. 55 is Beethoven's Symphony No. 3 in E-flat, the *Eroica*. He wrote it in 1803 and 1804, months after the Heiligenstadt Testament, the letter of October 1802 in which he admitted he was going deaf and resolved to keep composing anyway. It is the first great work of a composer who was losing his hearing.
+Op. 55 is Beethoven's Symphony No. 3 in E-flat, the *Eroica*. He sketched it from late 1802 and finished it in 1803 and 1804. That October he had written the Heiligenstadt Testament, a letter to his brothers about going deaf and his resolve to keep composing. He never sent it; it was found after his death. The *Eroica* is the symphony he finished as his hearing declined.
 
 Claude cannot hear at all. So op55 composes the way Beethoven increasingly had to: know exactly what every note will do, write it down, and check the page instead of the sound.
 
@@ -27,10 +27,28 @@ Claude cannot hear at all. So op55 composes the way Beethoven increasingly had t
 
 <p align="center"><img src="assets/art/maelzel.jpg" alt="An ear trumpet and a metronome on a red beat grid" width="82%"></p>
 
-Two more things from Beethoven's desk made it into the code. Both were built by the same man, Johann Nepomuk Mälzel.
+Two more things from Beethoven's desk made it into the code. Both carry the name of one man, Johann Nepomuk Mälzel.
 
-- **The metronome.** Mälzel patented it in 1815, and Beethoven was among the first composers to publish metronome marks (1817). For the *Eroica*'s first movement he wrote *dotted half = 60*: one bar of 3/4 per second. op55's grid is exact to the sample. Its *Eroica* demo is 55 bars at Beethoven's own tempo, so it lasts 55 seconds.
+- **The metronome.** Mälzel patented it in 1815. Dietrich Nikolaus Winkel had built the mechanism; Mälzel added the beats-per-minute scale. Beethoven was among the first composers to publish metronome marks (1817). For the *Eroica*'s first movement he wrote *dotted half = 60*: one bar of 3/4 per second. op55's grid is exact to the sample. Its *Eroica* demo is 55 bars at Beethoven's own tempo, so it lasts 55 seconds.
 - **The ear trumpet.** Mälzel also built Beethoven's ear trumpets. op55's ear trumpet is `verify.py`. It checks loudness and true peak, times every hit against the grid, compares each section's loudness with the planned energy, and draws waveforms and spectrograms that Claude reads as images.
+
+## Two modes: Beethoven and Mälzel
+
+op55 has two modes, one for each man. `btv-mode` composes the cue. `mz-mode` builds the instruments a cue may use.
+
+Mälzel built machines that Beethoven used or wrote for: the ear trumpets, and the Panharmonicon, a mechanical orchestra for which Beethoven began *Wellington's Victory* (Op. 91) at Mälzel's suggestion. He also put his name on other people's work. He patented Winkel's metronome, claimed Op. 91 as his own until Beethoven sued him, and toured the Mechanical Turk, a chess machine with a man hidden inside.
+
+`mz-mode` keeps the useful half. It builds an instrument from a paper and records where every number came from. It measures what the source states, and it asks you to listen for what the source leaves open. The person who approves a sound is in plain view, and only the sounds you approve can be used in a cue. They live in your own library (`$OP55_SOUNDS`, by default `.op55/sounds` in your home folder), not in this repo.
+
+The first instrument is the Roland JP-8000 Super Saw, built from Adam Szabo's 2010 thesis and checked against a 2025 reading of the original firmware. The thesis fixes seven oscillator offsets, the detune and mix curves, and a high-pass after the sum. `verify.py --sound` measures them on the rendered probes:
+
+```
+[claim] ✓ seven-partials-at-max: partials h1 x 7: cents -201.79 -112.44 -34.13 +0.00 +34.13 +104.41 +176.69 (stated -201.79 -112.44 -34.13 +0 +34.13 +104.41 +176.69, tol 1)
+[claim] ✓ side-vs-centre-mix-63: ... side vs centre -3.21 dB (stated -3.17, tol 1)
+[sound] 8/8 claims pass
+```
+
+Neither source gives the high-pass order and cutoff, how to handle aliasing (the hardware runs at 88.2 kHz), or the stereo width. So the audition offers those as choices: eight loudness-matched clips, about 80 seconds, for you to approve, change or reject in your own words.
 
 ## Why now
 
@@ -67,13 +85,13 @@ The pinned [`skills@1.7.4` installer](https://github.com/vercel-labs/skills/blob
 npx skills@1.7.4 add ynginkim/op55        # choose Claude Code (or: -a claude-code; -g for every project)
 ```
 
-This installs eight skills as one set: the entry point [`btv-mode`](skills/btv-mode/SKILL.md), four work skills and three principles. Keep them together: they read each other through sibling folders, and the render scripts live in one of them (`resolve-op55-tools`).
+This installs eleven skills as one set: two entry points, [`btv-mode`](skills/btv-mode/SKILL.md) for music and [`mz-mode`](skills/mz-mode/SKILL.md) for instruments, five work skills and four principles. Keep them together: they read each other through sibling folders, and the render scripts live in one of them (`resolve-op55-tools`).
 
 Then ask:
 
 > Make a 60-second background track for this product video. Warm, piano and strings, hits at 0:12 and 0:48, narration from 0:05 to 0:40.
 
-A request like this starts `btv-mode` by itself. To call it by name, type `/btv-mode` in Claude Code or `$btv-mode` in Codex. The other seven skills are called by the mode (or by another skillset), not on their own.
+A request like this starts `btv-mode` by itself. To call it by name, type `/btv-mode` in Claude Code or `$btv-mode` in Codex. To build an instrument, ask for one ("build the JP-8000 Super Saw from Szabo's thesis") or type `/mz-mode`. The other nine skills are called by the modes (or by another skillset), not on their own.
 
 On first use Claude runs `setup.mjs` from `resolve-op55-tools`, which downloads the SoundFont banks (88 MB) into `~/.cache/op55/banks`. Requirements: Node ≥ 18, Python 3 with numpy, and ffmpeg (plus Pillow for the optional preview video).
 
@@ -157,7 +175,7 @@ A video skillset can use op55 as its music step. It reads `op55-compose`, `op55-
 
 ```
 skills/
-  btv-mode/                   the entry: picks a playbook and runs it to delivery
+  btv-mode/                   the first entry: picks a playbook and runs a cue to delivery
     playbooks/                create-cue (new BGM), revise-cue (feedback, narration gaps, new music for a finished video)
   op55-compose/               cue sheet, grid, score.mjs; references/ score API, arranging for picture
   op55-render/                render the WAV, analysis and meta; on request a preview video (references/preview.md)
@@ -168,10 +186,14 @@ skills/
       preview.py              on request: a spectrogram video that plays with the cue
       setup.mjs   banks.mjs   fetch banks (SHA-256 checked), browse presets
       lib/                    dsp, grid, synth voices, sampler, engine, analysis
-      examples/               starter (synth), eroica (sampled + synth), pstack-harness (300 s, synth)
+      sounds.mjs              the sound library: list, new, audition, verdict
+      examples/               starter (synth), eroica (sampled + synth), pstack-harness (300 s, synth); sounds/supersaw
       vendor/                 spessasynth_core 4.3.22, bundled (Apache-2.0)
     assets/fonts/             Instrument Serif, JetBrains Mono (OFL) for previews
-  principle-*/                protect the voice, freeze the grid, arrange for the picture
+  mz-mode/                    the second entry: builds an instrument from a source and asks you to approve it
+    playbooks/                build-sound, revise-sound
+  op55-sound/                 sources, sound.json and voice.mjs, audition and verdicts; references/ package format, sources
+  principle-*/                protect the voice, freeze the grid, arrange for the picture, measure what the source states
 tools/                        regress.sh (checks), regress.sha256 (approved hashes), art/ (README art: prompts, compositor, demo video)
 scripts/                      skillset structure checks (check.py, selftest.py, install_smoke.py); not installed
 DESIGN.md                     why the skills are split this way, and the verification record
@@ -180,7 +202,7 @@ DESIGN.md                     why the skills are split this way, and the verific
 The skillset follows the [meta-harness](https://github.com/ynginkim/meta-harness) layout: a mode that runs playbooks, skills that do the work, principles for judgment calls. Generated by `python3 scripts/check.py . --write-docs`:
 
 <!-- skillset:summary:start -->
-mode 1개, playbook 2개, skill 4개, principle 3개 (설치 단위 8개).
+mode 2개, playbook 4개, skill 5개, principle 4개 (설치 단위 11개).
 
 검사: `python3 scripts/check.py .`
 <!-- skillset:summary:end -->

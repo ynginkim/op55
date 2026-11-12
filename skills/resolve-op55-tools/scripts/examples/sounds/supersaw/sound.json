@@ -1,0 +1,419 @@
+{
+  "schema": 1,
+  "title": "JP-8000 Super Saw (Szabo 2010)",
+  "summary": "Seven detuned naive saws, high-passed after the sum, random start phase per note. A bright, thick trance lead. At C4, 40 to 53 percent of its power sits in 300 to 4000 Hz (high-pass at half f0 vs f0) and the peak is about 15 dB over RMS, so keep it away from narration and leave limiter headroom. Register C3 to C6: the claims are measured at A3, C4 and C5, aliasing at C4 and C6 and grows about 3 dB per octave (naive 48 kHz: -23 dB at C4, -17 dB at C6), and the thesis spectra are at C5. The C3 floor is a guess: below it the seven-saw cluster is too thick for a lead. Preset detune 0.5 and mix 0.6 are guesses for a BGM lead: detune 0.5 puts the outer saws about 18 to 19 cents off, thick but still in tune, in the gentle part of Szabo curve; mix 0.6 keeps the sides 1.7 dB under the centre so the note pitch stays clear.",
+  "role": "lead",
+  "register": [
+    48,
+    84
+  ],
+  "tags": [
+    "bright",
+    "detuned",
+    "saw",
+    "trance",
+    "thick",
+    "naive-aliasing"
+  ],
+  "sources": {
+    "szabo2010": {
+      "cite": "Szabo, Adam. How to Emulate the Super Saw. Bachelor's thesis in Media Technology, KTH Royal Institute of Technology, Stockholm, 2010. TRITA-CSC-E 2010:131.",
+      "url": "https://web.archive.org/web/20160429002754/http://www.nada.kth.se/utbildning/grukth/exjobb/rapportlistor/2010/rapporter10/szabo_adam_10131.pdf",
+      "note": "Page numbers are the printed ones. Table 1 p. 9 (seven offsets), Table 2 p. 11 (17 detune knob points), Table 3 p. 14 (17 mix points), mix fits p. 15, high-pass pp. 17 and 19, random phase pp. 20-22. States no filter order or cutoff and no measured point between knob 119 and 127."
+    },
+    "talk39c3": {
+      "cite": "giulioz (The Usual Suspects). From Silicon to Darude Sand-storm: breaking famous synthesizer DSPs. 39C3, Chaos Communication Congress, 27 Dec 2025.",
+      "url": "https://media.ccc.de/v/39c3-from-silicon-to-darude-sand-storm-breaking-famous-synthesizer-dsps",
+      "note": "Cross-check only, no constant comes from it. Says the firmware is seven naive saws high-passed at the end, with no chorus and no phase trick, run at 88.2 kHz. Why oversample 2 is offered."
+    },
+    "atosynth": {
+      "cite": "Joakim. The super saw code. A to Synth blog, 3 Feb 2026.",
+      "url": "https://atosynth.blogspot.com/2026/02/the-super-saw-code.html",
+      "note": "Cross-check only, no constant comes from it."
+    }
+  },
+  "constants": {
+    "offsets": {
+      "value": [
+        -0.11002313,
+        -0.06288439,
+        -0.01952356,
+        0,
+        0.01991221,
+        0.06216538,
+        0.10745242
+      ],
+      "source": "szabo2010: Table 1 (p. 9), oscillator frequency relative to the centre at maximum detune"
+    },
+    "detuneKnob": {
+      "value": {
+        "midi": [
+          0,
+          7,
+          15,
+          23,
+          31,
+          39,
+          47,
+          55,
+          63,
+          71,
+          79,
+          87,
+          95,
+          103,
+          111,
+          119,
+          127
+        ],
+        "amount": [
+          0,
+          0.00967268,
+          0.0220363,
+          0.0339636,
+          0.0467636,
+          0.0591273,
+          0.0714909,
+          0.0838545,
+          0.0967273,
+          0.121527,
+          0.147127,
+          0.193455,
+          0.243418,
+          0.2933815,
+          0.343345,
+          0.3928,
+          1
+        ]
+      },
+      "source": "szabo2010: Table 2 (p. 11), MIDI knob value and measured detune amount, 17 points (knob = midi / 127)",
+      "note": "The voice interpolates monotonically between these points (Fritsch-Carlson). It does not use the 11th-order polynomial on p. 12. Knob 120 to 126 has no measured point in the thesis."
+    },
+    "centreGain": {
+      "value": [
+        -0.55366,
+        0.99785
+      ],
+      "source": "szabo2010: Section 3.2 (p. 15), centre oscillator gain, linear fit, highest order first"
+    },
+    "sideGain": {
+      "value": [
+        -0.73764,
+        1.2841,
+        0.044372
+      ],
+      "source": "szabo2010: Section 3.2 (p. 15), side oscillator gain, quadratic fit, highest order first"
+    },
+    "hpOrder": {
+      "value": 2,
+      "guess": "The thesis gives no order. Second order is what dsp.butterHP provides, and it keeps the fundamental reduction small at both offered cutoffs."
+    },
+    "attack": {
+      "value": 0.004,
+      "guess": "No source. About one cycle at C4, long enough to avoid a click from the random start phase, short enough to read as a lead attack."
+    },
+    "release": {
+      "value": 0.2,
+      "guess": "No source. Shorter than an eighth note at 120 BPM (0.25 s) so repeated notes do not smear."
+    },
+    "outGain": {
+      "value": 0.2,
+      "guess": "No source. Keeps the summed seven saws (RMS near 0.8, peaks near 3 before this gain) near full scale at velocity 1. op55 matches loudness afterwards, so no measured ratio depends on it. Velocity scales it linearly."
+    },
+    "decimator": {
+      "value": {
+        "cutoffHz": 22000,
+        "halfLength": 35,
+        "kaiserBeta": 9
+      },
+      "guess": "No source. A Kaiser low-pass, passband to 20 kHz and at least 90 dB down from 24 kHz at 96 kHz, so only the alias products already made at the high rate survive. The delay is a whole number of output samples."
+    }
+  },
+  "presets": {
+    "os1-hphalf-w0": {
+      "detune": 0.5,
+      "mix": 0.6,
+      "hpRatio": 0.5,
+      "oversample": 1,
+      "width": 0
+    },
+    "os1-hphalf-w1": {
+      "detune": 0.5,
+      "mix": 0.6,
+      "hpRatio": 0.5,
+      "oversample": 1,
+      "width": 1
+    },
+    "os1-hpf0-w0": {
+      "detune": 0.5,
+      "mix": 0.6,
+      "hpRatio": 1,
+      "oversample": 1,
+      "width": 0
+    },
+    "os1-hpf0-w1": {
+      "detune": 0.5,
+      "mix": 0.6,
+      "hpRatio": 1,
+      "oversample": 1,
+      "width": 1
+    },
+    "os2-hphalf-w0": {
+      "detune": 0.5,
+      "mix": 0.6,
+      "hpRatio": 0.5,
+      "oversample": 2,
+      "width": 0
+    },
+    "os2-hphalf-w1": {
+      "detune": 0.5,
+      "mix": 0.6,
+      "hpRatio": 0.5,
+      "oversample": 2,
+      "width": 1
+    },
+    "os2-hpf0-w0": {
+      "detune": 0.5,
+      "mix": 0.6,
+      "hpRatio": 1,
+      "oversample": 2,
+      "width": 0
+    },
+    "os2-hpf0-w1": {
+      "detune": 0.5,
+      "mix": 0.6,
+      "hpRatio": 1,
+      "oversample": 2,
+      "width": 1
+    }
+  },
+  "axes": [
+    "oversample",
+    "hpRatio",
+    "width"
+  ],
+  "defaults": {
+    "pan": 0,
+    "sends": {
+      "plate": 0.1,
+      "hall": 0.2,
+      "delay": 0.08
+    }
+  },
+  "claims": [
+    {
+      "id": "seven-partials-at-max",
+      "source": "szabo2010: Table 1 (p. 9), offsets at maximum detune; Table 2 (p. 11), knob 127 = 1",
+      "kind": "partials",
+      "probe": {
+        "preset": "os2-hphalf-w0",
+        "set": {
+          "detune": 1,
+          "mix": 1,
+          "width": 0
+        },
+        "midi": 72,
+        "dur": 8
+      },
+      "harmonic": 1,
+      "count": 7,
+      "expect": {
+        "cents": [
+          -201.79,
+          -112.44,
+          -34.13,
+          0,
+          34.13,
+          104.41,
+          176.69
+        ]
+      },
+      "tol": {
+        "cents": 1
+      }
+    },
+    {
+      "id": "outer-detune-knob-63",
+      "source": "szabo2010: Table 2 (p. 11), knob 63 measured amount 0.0967273, times Table 1 (p. 9) outer offsets",
+      "kind": "partials",
+      "probe": {
+        "preset": "os2-hphalf-w0",
+        "set": {
+          "detune": 0.49606299212598426,
+          "mix": 1,
+          "width": 0
+        },
+        "midi": 57,
+        "dur": 8
+      },
+      "harmonic": 4,
+      "count": 7,
+      "expect": {
+        "outerCents": [
+          -18.52,
+          17.9
+        ]
+      },
+      "tol": {
+        "cents": 1
+      }
+    },
+    {
+      "id": "outer-detune-knob-79",
+      "source": "szabo2010: Table 2 (p. 11), knob 79 measured amount 0.147127, times Table 1 (p. 9) outer offsets",
+      "kind": "partials",
+      "probe": {
+        "preset": "os2-hphalf-w0",
+        "set": {
+          "detune": 0.6220472440944882,
+          "mix": 1,
+          "width": 0
+        },
+        "midi": 57,
+        "dur": 8
+      },
+      "harmonic": 4,
+      "count": 7,
+      "expect": {
+        "outerCents": [
+          -28.25,
+          27.16
+        ]
+      },
+      "tol": {
+        "cents": 1
+      }
+    },
+    {
+      "id": "outer-detune-knob-95",
+      "source": "szabo2010: Table 2 (p. 11), knob 95 measured amount 0.243418, times Table 1 (p. 9) outer offsets",
+      "kind": "partials",
+      "probe": {
+        "preset": "os2-hphalf-w0",
+        "set": {
+          "detune": 0.7480314960629921,
+          "mix": 1,
+          "width": 0
+        },
+        "midi": 57,
+        "dur": 8
+      },
+      "harmonic": 4,
+      "count": 7,
+      "expect": {
+        "outerCents": [
+          -47,
+          44.7
+        ]
+      },
+      "tol": {
+        "cents": 1
+      }
+    },
+    {
+      "id": "outer-detune-knob-111",
+      "source": "szabo2010: Table 2 (p. 11), knob 111 measured amount 0.343345, times Table 1 (p. 9) outer offsets",
+      "kind": "partials",
+      "probe": {
+        "preset": "os2-hphalf-w0",
+        "set": {
+          "detune": 0.8740157480314961,
+          "mix": 1,
+          "width": 0
+        },
+        "midi": 57,
+        "dur": 8
+      },
+      "harmonic": 4,
+      "count": 7,
+      "expect": {
+        "outerCents": [
+          -66.67,
+          62.72
+        ]
+      },
+      "tol": {
+        "cents": 1
+      }
+    },
+    {
+      "id": "side-vs-centre-mix-63",
+      "source": "szabo2010: Table 3 (p. 14), knob 63: centre 0.72, side 0.5",
+      "kind": "partials",
+      "probe": {
+        "preset": "os2-hphalf-w0",
+        "set": {
+          "detune": 0.6220472440944882,
+          "mix": 0.49606299212598426,
+          "width": 0
+        },
+        "midi": 57,
+        "dur": 8
+      },
+      "harmonic": 4,
+      "count": 7,
+      "expect": {
+        "outerCents": [
+          -28.25,
+          27.16
+        ]
+      },
+      "levelsDb": {
+        "sideVsCentre": -3.17
+      },
+      "tol": {
+        "cents": 1,
+        "db": 1
+      }
+    },
+    {
+      "id": "side-vs-centre-mix-127",
+      "source": "szabo2010: Table 3 (p. 14), knob 127: centre 0.445, side 0.59",
+      "kind": "partials",
+      "probe": {
+        "preset": "os2-hphalf-w0",
+        "set": {
+          "detune": 0.6220472440944882,
+          "mix": 1,
+          "width": 0
+        },
+        "midi": 57,
+        "dur": 8
+      },
+      "harmonic": 4,
+      "count": 7,
+      "expect": {
+        "outerCents": [
+          -28.25,
+          27.16
+        ]
+      },
+      "levelsDb": {
+        "sideVsCentre": 2.45
+      },
+      "tol": {
+        "cents": 1,
+        "db": 1
+      }
+    },
+    {
+      "id": "energy-below-0-7-f0",
+      "source": "szabo2010: Section 3.3 (pp. 17 and 19), high-pass after the sum removes noise below the fundamental. The thesis states no cutoff and no level. The -35 dB threshold is a guess: C6 is the register top where alias energy is highest, and -35 dB sits 2 dB above this probe, the weakest of the eight presets (oversample 1, high-pass at half f0).",
+      "kind": "band",
+      "probe": {
+        "preset": "os1-hphalf-w0",
+        "set": {
+          "detune": 0.5,
+          "width": 0
+        },
+        "midi": 84,
+        "dur": 4
+      },
+      "lo": 0,
+      "hi": 0.7,
+      "maxDb": -35
+    }
+  ],
+  "license": "MIT, as the rest of op55. Code written from the Szabo (2010) text; no code was taken from Hongchan Choi's web instrument, gearmulator or Surge. The numbers come from the cited sources.",
+  "credit": null
+}

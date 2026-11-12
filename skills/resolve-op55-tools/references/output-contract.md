@@ -10,8 +10,9 @@ op55 promises the items below. Anything else can change in any release: the fold
 
 | Item | What is promised |
 | --- | --- |
-| Skill names | `btv-mode` for direct use. `op55-compose`, `op55-render`, `op55-verify` and `resolve-op55-tools`, which another skillset reads directly |
-| Tools | `resolve-op55-tools/scripts/` holds `render.mjs`, `verify.py`, `setup.mjs` and `preview.py`. When the folder is passed as an environment variable, the name is `OP55_SCRIPTS` |
+| Skill names | `btv-mode` and `mz-mode` for direct use. `op55-compose`, `op55-render`, `op55-verify` and `resolve-op55-tools`, which another skillset reads directly. `op55-sound` is read by mz-mode |
+| Tools | `resolve-op55-tools/scripts/` holds `render.mjs`, `verify.py` (including `--sound`), `setup.mjs`, `preview.py` and `sounds.mjs`. When the folder is passed as an environment variable, the name is `OP55_SCRIPTS` |
+| Sound library | `OP55_SOUNDS` (default: the .op55/sounds folder in the home directory), `sound.json` schema 1, voice API 1, `verdicts.jsonl` line v1, the `ensemble` sound part `{ sound, preset, recipe, pan?, gain?, sends? }`, as described in the op55-sound skill's package reference |
 | Command-line flags | The flags shown by `render.mjs --help` and `verify.py --help` |
 | Output files | The table under "Files" below |
 | Version | `metadata.version` in `resolve-op55-tools/SKILL.md`. `node "$S/render.mjs" --version` prints it as `op55 <version>` |
@@ -34,7 +35,8 @@ A change to any of these is a breaking change. Before 1.0 it raises the minor ve
 | `<wav stem>.meta.json` (for `music.wav`, `music.meta.json`) | `grid` (`bpm`, `beat`, `t0`, `beatsPerBar`, `firstDownbeat`), sections, accents, `gaps`, onsets, the master report, `credits` |
 
 - `analysis.file` is relative to the folder of the nearest `project.json` above the WAV. Without one it is relative to the working directory when the WAV is inside it, and absolute otherwise.
-- `credits[].credit` is the line to put in the video's credits when a sampled bank requires attribution. render.mjs also prints it as `credit required: ...`.
+- `credits[].credit` is the line to put in the video's credits when a sampled bank or a library sound requires attribution. render.mjs also prints it as `credit required: ...`.
+- A library sound part adds a credits entry `{ part, sound, preset, recipe, render, approvedAt, title, license, credit, sources, constants }`, so the meta records which approved sound rendered the cue and where each of its numbers came from.
 - Use `music.meta.json` first when you need the grid back. `analysis.json` has no meter.
 
 ## What a video gives back

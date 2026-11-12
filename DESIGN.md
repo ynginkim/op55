@@ -4,7 +4,7 @@ Status: implemented. 구조·설치·회귀·동작 검증은 아래에 따로 �
 
 ## 목표와 범위
 
-영상 BGM을 코드로 작곡하고 렌더·마스터링·검수까지 끝내는 기존 기능을 그대로 두고, 흐름(playbook), 수행(skill), 판단(principle), 이를 운용하는 mode로 나눈다. 공개 설치 명령 `npx skills add ynginkim/op55`는 바뀌지 않으며 여덟 skill이 한 벌로 설치된다.
+영상 BGM을 코드로 작곡하고 렌더·마스터링·검수까지 끝내는 기존 기능을 그대로 두고, 흐름(playbook), 수행(skill), 판단(principle), 이를 운용하는 mode로 나눈다. 공개 설치 명령 `npx skills add ynginkim/op55`는 바뀌지 않으며 여덟 skill이 한 벌로 설치된다(2026-11-12 mz-mode를 더한 뒤로는 열한 skill).
 
 바꾸지 않은 것: 렌더 엔진(scripts/lib, scripts/vendor, DSP)의 바이트, score module API, 세 예제와 승인 hash(tools/regress.sha256), verify.py와 preview.py의 동작과 출력 형식. 파일은 위치만 옮겼다. 그 뒤 2026-10-25에 verify.py의 `--mix`를 뺐다(아래 "공개 인터페이스와 소비자").
 
@@ -17,7 +17,7 @@ Status: implemented. 구조·설치·회귀·동작 검증은 아래에 따로 �
 | 기존 기능 보존 | 원본 SKILL.md 줄별 대응표, 옮긴 파일의 SHA-256 대조 | 기능을 근거 없이 지우지 않음. 옮긴 scripts·assets·references의 바이트가 원본과 같음(문서 경로 수정 세 곳 제외) |
 | 같은 소리 | `tools/regress.sh` | 세 예제 WAV가 승인 hash와 바이트까지 같음(Node 22, macOS arm64) |
 | 구조 | `python3 scripts/check.py .`, `python3 scripts/selftest.py` | 오류 0. 오류 주입이 실패로 잡힘 |
-| 설치 | 빈 Git 프로젝트에 이 저장소 경로로 `npx skills add <path> -a claude-code -a codex -y` | 여덟 skill만 설치되고 형제 참조가 열림 |
+| 설치 | 빈 Git 프로젝트에 이 저장소 경로로 `npx skills add <path> -a claude-code -a codex -y` | 여덟 skill만 설치되고 형제 참조가 열림(2026-11-12부터 열한 skill) |
 | 동작 | 합성·sampled·odd meter 예제 렌더, verify.py 출력과 PNG 판독, preview `--check` | 각 필수 항목을 통과·미달·미측정·N/A로 판정. exit 0만으로 통과라 쓰지 않음 |
 | 사람 판정 | 사람이 직접 청취 | 이 저장소의 검증으로 대신하지 않음 |
 
@@ -130,6 +130,7 @@ name은 영어 kebab-case, SKILL.md 본문·description·default_prompt는 한�
 | mode | 자연어 자동 호출 |
 | --- | --- |
 | `btv-mode` | `true` |
+| `mz-mode` | `true` |
 
 leaf skill과 principle의 자동 호출은 `false`다.
 <!-- skillset:policy:end -->
@@ -277,6 +278,59 @@ preview는 설치본 경로로 starter WAV에 `--check`를 한 번 돌렸다. 19
 | `python3 scripts/install_smoke.py . --dest <새 폴더>` | 8개 설치, playbook 4건과 참조 114건 열림. 두 설치 경로 모두 `render.mjs --version`이 `op55 0.2.0` |
 | starter 렌더 뒤 verify.py | loudness, grid, onset, energy 줄이 전과 같이 나옴. `--mix`는 알 수 없는 인자로 거부됨 |
 | skills/ 안 소비자 이름 | 문서에는 없음. 남은 곳은 lib 주석과 기본 seed 문자열 |
+
+## mz-mode 추가(2026-11-12)
+
+BGM의 재료가 될 악기 소리를 논문이나 문서화된 기법에서 만들고, 출처가 말한 성질을 수치로 확인한 뒤, 사용자가 들어 보고 승인한 소리만 btv-mode가 쓰게 하는 두 번째 mode다. 계기는 홍찬 최의 글 「AI 코딩: 냅킨에서 악기까지」(에이전트가 논문을 근거로 JP-8000 Super Saw 웹 악기를 만든 과정)다. 그 글은 소리가 맞는지를 귀로 확인했다. op55는 사람이 듣기 전에 출처가 말한 성질을 렌더 결과에서 잰다.
+
+### 구성과 선택 이유
+
+| 요소 | 남긴 이유 |
+| --- | --- |
+| mode `mz-mode` | 사람의 역할이 바뀐다. btv-mode에서 사람은 완성된 cue를 마지막에 듣는다. 여기서는 소리 재료를 하나씩 들어 승인한다. 두 mode는 서로를 부르지 않고 소리 라이브러리 파일로만 잇는다 |
+| playbook `build-sound`, `revise-sound` | 출발 상태가 다르다. 새 소리는 묘사나 출처에서, 수정은 기존 패키지·판정 기록·stale 상태에서 출발하고 다시 들을 범위가 다르다 |
+| skill `op55-sound` | 출처 찾기, 패키지 작성, 오디션, 판정 기록, 목록. 한 소리의 수명을 한 skill이 맡는다. 처음 안의 세 skill(출처, 제작, 오디션)은 서로 따로 부를 일이 없어 합쳤다 |
+| principle `principle-measure-what-the-source-states` | 상수, 프리셋 축, claim을 정하는 판단을 바꾼다. Super Saw에서 출처가 비운 하이패스·앨리어싱·폭을 모델이 정하지 않고 오디션 축으로 올렸다 |
+| `op55-verify`의 소리 오디션 절 | 수치 판정의 정본을 한 곳에 둔다. `verify.py --sound`가 claim과 적합성을 잰다 |
+
+뺀 후보: 측정만 하는 별도 skill(op55-verify와 규칙이 갈라짐), 승인 규칙 principle(스크립트가 막는 쪽이 강함), 샘플 악기 playbook(첫 판 범위 밖, 같은 흐름에 나중에 붙일 수 있음).
+
+### 계약을 정한 방법
+
+승인된 소리가 쌓인 뒤 계약을 바꾸면 모든 소리를 다시 들어야 하므로, 설계안 두 개를 다른 회사 모델에게서 받아 비교했다(Claude Opus 5.5, Codex gpt-6.1-sol). 심사는 Codex가 읽기 전용으로 했다. 두 안이 같은 결론에 닿은 것: 악기 코드는 믹서를 모르는 순수 함수이고 PCM만 돌려준다, 승인 상태는 저장하지 않고 매번 다시 계산한다, 승인 없이 렌더하는 길은 score를 받지 않는 오디션뿐이다, 프리셋은 승인된 값으로 고정한다.
+
+| 결정 | 이유 |
+| --- | --- |
+| Claude 안을 기반으로 했다. 심사자는 Codex 안을 권했다(18 대 17) | Codex 안은 소리 바이트가 같아도 Node patch나 엔진 파일이 바뀌면 다시 듣게 한다(심사 점수 1/5). Claude 안의 결함(판정 경합, 레지스트리 우회, 주석 오탐, provenance 누락)은 국소적으로 고칠 수 있었다 |
+| 승인은 들은 증거 렌더의 바이트에 묶고 렌더할 때마다 다시 확인한다 | 승인이 "사용자가 들은 그 샘플"을 뜻하게 한다. op55 DSP나 Node가 샘플을 바꾸면 스스로 stale이 된다 |
+| 오디션 폴더는 digest마다 새로 만들고 다시 쓰지 않는다(Codex 안) | 늦게 온 판정이 새 클립에 붙는 경합을 없앤다 |
+| 측정은 `verify.py --sound`(Codex 안) | op55는 이미 numpy를 요구한다. 수치 판정이 verify.py 한 곳에 남는다 |
+| score가 recipe를 pin한다(Codex 안을 recipe 단위로) | 다시 승인한 프리셋이 예전 cue의 소리를 조용히 바꾸지 않는다. render 바이트가 아니라 recipe에 묶어, Node 변경 뒤 같은 값을 다시 승인해도 pin이 유지된다 |
+| `INSTRUMENTS`와 `DEFAULT_MIX`를 freeze했다 | score가 레지스트리에 렌더러를 등록해 검사를 우회하는 길을 막는다. 검사는 작업 약속을 지키는 장치이지 보안 경계가 아니라고 문서에 적었다 |
+
+### Super Saw 출처를 고른 방법
+
+Szabo(2010) 학위논문을 기준으로 하고 39C3(2025) 펌웨어 분석과 대조했다. 오프셋은 0.54센트 안에서 맞았다. detune knob은 11차 다항식이 펌웨어 표와 최대 23센트 어긋나(knob 120-126) Szabo의 실측 17점을 단조 보간했다. 하이패스의 차수·컷오프, 앨리어싱 처리, 폭은 출처에 없어 오디션 축(2×2×2, 8 클립)으로 올렸다. 포럼의 2.5×f0 하이패스 추정은 기본음을 약 15 dB 깎아 Szabo의 서술과 어긋나므로 축에서 뺐다. 홍찬 최의 데모 코드(라이선스 없음)와 gearmulator·`ccrma/music220a` 예제(GPL)는 읽기만 하고 복사하지 않았다.
+
+### 검증 기록
+
+| 검사 | 결과 |
+| --- | --- |
+| `tools/regress.sh` | eroica, pstack-harness, starter 모두 ✓. 엔진 변경 전후 같음 |
+| `node --test tools/test_engine.mjs tools/test_version.mjs tools/test_sounds.mjs` | 30 pass, 0 fail. 승인 없음, pin 불일치, 값·voice·render 변경, 음역 밖 음, 레지스트리 쓰기, 바뀐 클립에 대한 판정, 복사한 폴더를 각각 거절. 일부러 고장 낸 네 동작(렌더 무시, 주석 제거 없음, 클립 hash 확인 없음, id 필터 없음)이 각 테스트를 실패시킴 |
+| starter cue의 verify.py 출력 | 변경 전후 50줄이 같고 WAV가 바이트까지 같음 |
+| Super Saw `verify.py --sound` | 8/8 claim 통과. 일곱 partial이 Table 1 비율과 0.01센트 안, detune 네 점이 Table 2와 0.01센트 안, side 대 centre가 Table 3과 0.04 dB 안 |
+| gate 비용(fixture) | 승인 확인 중앙값 29.5 ms(proof 10.2초 렌더 포함), pin 거절 0.11 ms |
+| `python3 scripts/check.py .` | 11 skills, 2 modes, 4 playbooks, 5 leaves, 4 principles, 0 warnings |
+
+### 확인하지 못한 것
+
+| 항목 | 상태 | 닫을 조건 |
+| --- | --- | --- |
+| Super Saw의 실제 소리 | unverified | 사용자가 오디션 클립 8개를 듣고 판정 |
+| CI에서 `test_sounds.mjs` | 실행 안 함 | fixture render hash가 macOS arm64, Node 22에서 고정됨. Ubuntu에서 같은지 확인한 뒤 CI에 넣음 |
+| 문서만 보고 두 번째 소리를 만드는 흐름 | 아래 기록 참고 | 새 세션이 mz-mode 문서만으로 두 번째 소리를 오디션까지 만듦 |
+| knob 0.94 위의 detune | 출처 없음 | 프리셋은 0.5만 씀. 쓰려면 펌웨어 표를 출처로 삼을지 사용자가 정함 |
 
 ## 확인하지 못한 것
 
