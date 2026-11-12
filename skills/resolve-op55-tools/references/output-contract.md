@@ -10,7 +10,7 @@ op55 promises the items below. Anything else can change in any release: the fold
 
 | Item | What is promised |
 | --- | --- |
-| Skill names | `op55-mode` for direct use. `op55-compose`, `op55-render`, `op55-verify` and `resolve-op55-tools`, which another skillset reads directly |
+| Skill names | `btv-mode` for direct use. `op55-compose`, `op55-render`, `op55-verify` and `resolve-op55-tools`, which another skillset reads directly |
 | Tools | `resolve-op55-tools/scripts/` holds `render.mjs`, `verify.py`, `setup.mjs` and `preview.py`. When the folder is passed as an environment variable, the name is `OP55_SCRIPTS` |
 | Command-line flags | The flags shown by `render.mjs --help` and `verify.py --help` |
 | Output files | The table under "Files" below |
@@ -20,7 +20,7 @@ A change to any of these is a breaking change. Before 1.0 it raises the minor ve
 
 ## Calling op55 from another skillset
 
-- Read `op55-compose`, `op55-render` and `op55-verify` directly. Do not run `op55-mode` inside another mode.
+- Read `op55-compose`, `op55-render` and `op55-verify` directly. Do not run `btv-mode` inside another mode.
 - Pass the confirmed absolute `S`, and do not search for the scripts on your own: an old copy elsewhere renders with a different engine.
 - Render inside the project, so the paths written into `analysis.json` stay relative.
 - op55 does not measure voice over music. The video's mix stage measures it on every narration line.

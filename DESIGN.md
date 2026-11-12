@@ -25,7 +25,7 @@ Status: implemented. 구조·설치·회귀·동작 검증은 아래에 따로 �
 
 | 역할 | 요소 | 원본 출처 | 남긴 이유 |
 | --- | --- | --- | --- |
-| mode | `op55-mode` | SKILL.md:1-8, 23-32, 49 | 요청을 보고 playbook을 고르고, skill이 돌려준 결과로 다음 단계를 정한다. 유일한 자연어 진입점 |
+| mode | `btv-mode` | SKILL.md:1-8, 23-32, 49 | 요청을 보고 playbook을 고르고, skill이 돌려준 결과로 다음 단계를 정한다. 유일한 자연어 진입점 |
 | playbook | `create-cue` | SKILL.md:34-49 | 새 cue는 그래프 전체를 지난다. 시작 파일이 브리프다 |
 | playbook | `revise-cue` | references/showreel.md:24-30, verify.md:27-43 | 기존 score·meta·영상 소비값에서 시작하고 재사용 범위를 먼저 정한다. 시작 파일과 무효화 범위가 create-cue와 다르다 |
 | skill | `resolve-op55-tools` | SKILL.md:10-21, scripts/, assets/, lib/banks.mjs | 경로·도구·bank·명령·비용·라이선스의 한 곳. scripts와 fonts를 원래 상대 배치로 한 벌 둔다 |
@@ -62,30 +62,41 @@ op55는 누가 자기를 쓰는지 모르는 공개 skillset이다. 약속하는
 | 기본 seed 문자열 `'showreel'`과 lib 주석은 그대로 둔다 | seed를 바꾸면 모든 렌더의 바이트가 달라져 승인 hash와 청취를 다시 해야 한다. lib 파일은 엔진 바이트를 건드리지 않으려고 주석도 그대로 둔다 |
 | README에서 showreel은 크레딧의 출처 설명에만 둔다 | op55가 시작된 계기라서 원본 저장소를 링크한다 |
 
+### 입구 이름 변경(2026-11-12)
+
+입구 skill `op55-mode`를 `btv-mode`로 바꿨다. 소리 재료를 찾고 만드는 두 번째 mode `mz-mode`를 더할 예정이어서, 두 mode를 하는 일로 구분되는 이름으로 나눴다. 베토벤 쪽은 작곡을, 멜첼 쪽은 악기를 맡는다. README의 베토벤 이야기에서 따왔고, 이름은 사용자가 골랐다.
+
+| 결정 | 이유 |
+| --- | --- |
+| 폴더, frontmatter `name`, `agents/openai.yaml`, output-contract, skillset.json의 진입 정책을 바꿨다 | 공개 인터페이스의 skill 이름이다. 0.x에서는 MINOR를 올리는 breaking change다(RELEASING.md) |
+| `op55-mode`를 `portability.forbidden`에 넣었다 | 현재 문서에 옛 이름이 남으면 `scripts/check.py`가 실패한다. 예외는 이전 이름을 안내하는 README 두 개다 |
+| 이 문서의 과거 결정·검증 기록과 CHANGELOG 0.2.0은 옛 이름 그대로 둔다 | 그때 실제로 쓴 이름이다. 기록을 고쳐 쓰면 무엇을 시험했는지가 틀려진다 |
+| playbook, 작업 skill, principle, 엔진은 바꾸지 않았다 | 이름만 바꾼다. `tools/regress.sh`의 세 hash가 그대로인지로 확인한다 |
+
 ## 원본 SKILL.md 대응표
 
 원본은 828990b의 skills/op55/SKILL.md(83줄)다. 줄마다 새 위치가 하나 이상 있다.
 
 | 원본 줄 | 내용 | 새 위치 |
 | --- | --- | --- |
-| 1-4 | name, description, 트리거 문구 | op55-mode description. 영어·한국어 트리거를 그대로 두고, 영상 skillset의 음악 단계 트리거는 뺐다(그쪽은 작업 skill을 직접 읽는다) |
-| 6-8 | 들을 수 없는 작곡가라는 역할 | op55-mode 첫 문단, op55-compose 첫 문단 |
+| 1-4 | name, description, 트리거 문구 | btv-mode description. 영어·한국어 트리거를 그대로 두고, 영상 skillset의 음악 단계 트리거는 뺐다(그쪽은 작업 skill을 직접 읽는다) |
+| 6-8 | 들을 수 없는 작곡가라는 역할 | btv-mode 첫 문단, op55-compose 첫 문단 |
 | 10 | `S` 정의 | resolve-op55-tools 경로 절 |
 | 12-21 | setup, bank, cache | resolve-op55-tools 도구·bank 절 |
-| 23-32 | 입력·출력 계약 | op55-mode 결과와 완료, op55-compose 입력과 결과, op55-render 입력과 결과 |
+| 23-32 | 입력·출력 계약 | btv-mode 결과와 완료, op55-compose 입력과 결과, op55-render 입력과 결과 |
 | 34-38 | cue sheet, 격자, score 작성 | op55-compose 순서, create-cue 2단계 |
 | 39-43 | 렌더 명령과 시간 | resolve-op55-tools 명령 표, op55-render 음악 렌더, create-cue 3단계 |
 | 44-48 | verify 명령과 필수 항목 | op55-verify, create-cue 4단계 |
-| 49 | 납품 보고와 청취 요청, 요청 시만 preview | op55-mode 납품 문장, create-cue 5단계, op55-render preview 분기 |
+| 49 | 납품 보고와 청취 요청, 요청 시만 preview | btv-mode 납품 문장, create-cue 5단계, op55-render preview 분기 |
 | 51-59 | palette 표 | op55-compose palette, principle-arrange-for-the-picture |
 | 63 | 음악 API·loop·미확인 오디오 금지 | op55-compose 지켜야 할 것, resolve-op55-tools 라이선스와 금지 |
 | 64 | 결정성 | op55-compose 지켜야 할 것, op55-render |
 | 65 | 나레이션 대역 | principle-protect-the-voice |
 | 66 | 큰 hit는 다운비트에 | op55-compose 지켜야 할 것, principle-arrange-for-the-picture |
 | 67 | sampled 싱크 지점 | op55-compose 지켜야 할 것, op55-verify onset |
-| 68 | credits | op55-compose, op55-render·op55-verify 반환, op55-mode 완료 |
-| 69 | 같은 문제가 두 번이면 기록 | op55-mode 경험 남기기, op55-compose와 op55-verify의 기록 문장 |
-| 71-73 | 영상 skillset 연결 | resolve-op55-tools/references/output-contract.md, op55-mode 경계 |
+| 68 | credits | op55-compose, op55-render·op55-verify 반환, btv-mode 완료 |
+| 69 | 같은 문제가 두 번이면 기록 | btv-mode 경험 남기기, op55-compose와 op55-verify의 기록 문장 |
+| 71-73 | 영상 skillset 연결 | resolve-op55-tools/references/output-contract.md, btv-mode 경계 |
 | 75-83 | references 색인 | 각 reference를 소유한 skill의 본문 |
 
 ## 옮긴 파일과 바뀐 문서
@@ -113,12 +124,12 @@ score.md:43은 "격자가 1 ms 안에서 같으면 그림을 다시 렌더할 �
 
 ## 진입 정책과 언어
 
-name은 영어 kebab-case, SKILL.md 본문·description·default_prompt는 한국어다(변환 계획 §2). 옮긴 references는 원문 영어를 유지한다. op55-mode의 description에는 영어 사용자도 자연어로 진입할 수 있게 원래의 영어 트리거 문구를 남겼다. 사용자가 2026-10-24에 이 언어 배치를 유지하기로 했다. op55-mode만 자연어 자동 진입이고(Q1) 나머지는 명시 호출이다. Claude Code는 `disable-model-invocation`, Codex는 `policy.allow_implicit_invocation`으로 표시한다.
+name은 영어 kebab-case, SKILL.md 본문·description·default_prompt는 한국어다(변환 계획 §2). 옮긴 references는 원문 영어를 유지한다. btv-mode의 description에는 영어 사용자도 자연어로 진입할 수 있게 원래의 영어 트리거 문구를 남겼다. 사용자가 2026-10-24에 이 언어 배치를 유지하기로 했다. btv-mode만 자연어 자동 진입이고(Q1) 나머지는 명시 호출이다. Claude Code는 `disable-model-invocation`, Codex는 `policy.allow_implicit_invocation`으로 표시한다.
 
 <!-- skillset:policy:start -->
 | mode | 자연어 자동 호출 |
 | --- | --- |
-| `op55-mode` | `true` |
+| `btv-mode` | `true` |
 
 leaf skill과 principle의 자동 호출은 `false`다.
 <!-- skillset:policy:end -->
@@ -272,7 +283,7 @@ preview는 설치본 경로로 starter WAV에 `--check`를 한 번 돌렸다. 19
 | 항목 | 상태 | 닫을 조건 |
 | --- | --- | --- |
 | 실제 음악 품질 | unverified | 사용자가 렌더된 WAV를 전체 청취하고 질감·흐름·영상/대사 적합성을 판정 |
-| 새 세션 진입의 나머지 조합 | 일부 확인(사용자 결정으로 추가 시험 안 함) | Claude 자연어(경로·제작)와 Codex 명시는 통과. Claude 명시(`/op55-mode`)와 Codex 자연어는 미확인. 진입 문제가 보고되면 같은 설치본으로 각 1회 시험 |
+| 새 이름 `btv-mode`로의 진입 | unverified(2026-11-12 이름 변경 뒤 시험 안 함) | 이름 변경 전에는 Claude 자연어(경로·제작)와 Codex 명시(`$op55-mode`)가 통과했다. 새 설치본으로 Claude 명시(`/btv-mode`), Claude 자연어, Codex 명시(`$btv-mode`)를 각 1회 시험 |
 | op55-verify 위생 문장의 효과 | 문장만 넣음 | 다음 실제 제작 세션에서 verify 로그와 dbg/가 프로젝트 안에 남고 삭제 전에 묻는지 확인 |
 | GitHub 원격 설치 형식 | 확인함(cd7f370) | 빈 Git 프로젝트에 `npx skills@1.7.4 add ynginkim/op55 -a claude-code -a codex -y`: 여덟 skill과 링크 여덟 개, 형제 경로의 setup --check 통과, 설치본이 main의 skills/와 같고 meta-harness skill이 섞이지 않음. 기록은 PR #2 코멘트 |
 | 원격 CI | 확인함 | PR #2의 push·pull_request 실행 모두 통과. main merge 뒤(aa54639)에는 세 job을 로그로 확인했다. skillset(ubuntu): check 경고 0, selftest 49 tests, install smoke 8개·참조 114건. structural: 문법 검사와 test_regress. audio-regression(macos-15-arm64, Node 22.23.2, bank cache 복원 뒤 크기·SHA-256 확인): eroica, pstack-harness, starter 모두 ✓ |

@@ -67,17 +67,17 @@ The pinned [`skills@1.7.4` installer](https://github.com/vercel-labs/skills/blob
 npx skills@1.7.4 add ynginkim/op55        # choose Claude Code (or: -a claude-code; -g for every project)
 ```
 
-This installs eight skills as one set: the entry point [`op55-mode`](skills/op55-mode/SKILL.md), four work skills and three principles. Keep them together: they read each other through sibling folders, and the render scripts live in one of them (`resolve-op55-tools`).
+This installs eight skills as one set: the entry point [`btv-mode`](skills/btv-mode/SKILL.md), four work skills and three principles. Keep them together: they read each other through sibling folders, and the render scripts live in one of them (`resolve-op55-tools`).
 
 Then ask:
 
 > Make a 60-second background track for this product video. Warm, piano and strings, hits at 0:12 and 0:48, narration from 0:05 to 0:40.
 
-A request like this starts `op55-mode` by itself. To call it by name, type `/op55-mode` in Claude Code or `$op55-mode` in Codex. The other seven skills are called by the mode (or by another skillset), not on their own.
+A request like this starts `btv-mode` by itself. To call it by name, type `/btv-mode` in Claude Code or `$btv-mode` in Codex. The other seven skills are called by the mode (or by another skillset), not on their own.
 
 On first use Claude runs `setup.mjs` from `resolve-op55-tools`, which downloads the SoundFont banks (88 MB) into `~/.cache/op55/banks`. Requirements: Node ≥ 18, Python 3 with numpy, and ffmpeg (plus Pillow for the optional preview video).
 
-**Upgrading from the single `op55` skill.** The entry used to be `/op55`; it is now `/op55-mode`. Run the `add` command again to get the new set, then remove the old copy so it cannot shadow the new one: `npx skills@1.7.4 remove op55` in the project, or `npx skills@1.7.4 remove -g op55` if you installed it globally. Your scores and the bank cache are not touched.
+**Upgrading from an older version.** The entry was `/op55` in 0.1 and `/op55-mode` in 0.2. It is now `/btv-mode`. Run the `add` command again to get the new set, then remove the old copy so it cannot shadow the new one: `npx skills@1.7.4 remove op55-mode` (from 0.2) or `npx skills@1.7.4 remove op55` (from 0.1) in the project, and add `-g` if you installed it globally. Your scores and the bank cache are not touched.
 
 ## How it works
 
@@ -151,13 +151,13 @@ Full example: [`eroica.score.mjs`](skills/resolve-op55-tools/scripts/examples/er
 
 ## From another skillset
 
-A video skillset can use op55 as its music step. It reads `op55-compose`, `op55-render` and `op55-verify` directly instead of running `op55-mode`, and passes the scripts folder it confirmed. [`output-contract.md`](skills/resolve-op55-tools/references/output-contract.md) lists what op55 promises: skill names, tool paths, command-line flags, output files and the version. It also gives the shape of each file. `node <scripts>/render.mjs --version` prints the installed version.
+A video skillset can use op55 as its music step. It reads `op55-compose`, `op55-render` and `op55-verify` directly instead of running `btv-mode`, and passes the scripts folder it confirmed. [`output-contract.md`](skills/resolve-op55-tools/references/output-contract.md) lists what op55 promises: skill names, tool paths, command-line flags, output files and the version. It also gives the shape of each file. `node <scripts>/render.mjs --version` prints the installed version.
 
 ## Repo
 
 ```
 skills/
-  op55-mode/                  the entry: picks a playbook and runs it to delivery
+  btv-mode/                   the entry: picks a playbook and runs it to delivery
     playbooks/                create-cue (new BGM), revise-cue (feedback, narration gaps, new music for a finished video)
   op55-compose/               cue sheet, grid, score.mjs; references/ score API, arranging for picture
   op55-render/                render the WAV, analysis and meta; on request a preview video (references/preview.md)

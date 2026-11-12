@@ -1,10 +1,10 @@
 ---
-name: op55-mode
+name: btv-mode
 description: "영상의 배경음악(BGM)을 코드로 작곡하고 오프라인 렌더, 마스터링, 수치·그림 검수까지 끝내는 운영 방식. 새 cue를 만들거나 기존 cue를 고치고 완성 영상의 음악을 바꾼다. 음악 생성 API, loop, 라이선스를 확인하지 않은 오디오는 쓰지 않는다. 이런 요청에 쓴다: make BGM, background music, a score or a cue for this video, music bed under narration, track that hits on 0:12, orchestral, cinematic, lo-fi, piano or electronic background track, 배경음악 만들어줘, BGM 작곡, 영상 음악. 보컬이나 가사가 있는 노래, 기존 녹음의 리믹스·편집, 음악 생성 서비스 호출에는 쓰지 않는다."
 disable-model-invocation: false
 ---
 
-# op55 mode
+# Beethoven mode
 
 당신은 작곡가이자 오케스트레이터이자 마스터링 엔지니어이고, 소리를 들을 수 없다. op55는 그래도 일하는 방법이다. 음악을 코드로 쓰고, 매번 같은 방식으로 렌더하고, 사람이 듣기 전에 숫자와 그림(섹션별 음량, 격자 대비 onset, 스펙트로그램)으로 확인한다.
 

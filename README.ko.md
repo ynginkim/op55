@@ -75,17 +75,17 @@ https://github.com/user-attachments/assets/cb2ac109-c193-44be-9398-9627b86ca8a6
 npx skills@1.7.4 add ynginkim/op55        # Claude Code를 고른다(또는 -a claude-code, 모든 프로젝트에 쓰려면 -g)
 ```
 
-스킬 여덟 개가 한 벌로 설치된다. 입구인 [`op55-mode`](skills/op55-mode/SKILL.md), 작업 스킬 넷, 판단 원칙 셋이다. 서로 형제 폴더로 읽고 렌더 스크립트는 그중 하나(`resolve-op55-tools`)에 들어 있으니 함께 둔다.
+스킬 여덟 개가 한 벌로 설치된다. 입구인 [`btv-mode`](skills/btv-mode/SKILL.md), 작업 스킬 넷, 판단 원칙 셋이다. 서로 형제 폴더로 읽고 렌더 스크립트는 그중 하나(`resolve-op55-tools`)에 들어 있으니 함께 둔다.
 
 그리고 이렇게 부탁한다.
 
 > 이 제품 영상에 60초짜리 배경음악 만들어줘. 따뜻하게, 피아노랑 현악기로. 0:12와 0:48에 히트, 나레이션은 0:05~0:40.
 
-이런 요청이면 `op55-mode`가 알아서 시작된다. 이름으로 부르려면 Claude Code에서 `/op55-mode`, Codex에서 `$op55-mode`를 쓴다. 나머지 일곱 개는 mode나 다른 스킬 세트가 부르며 혼자 부르지 않는다.
+이런 요청이면 `btv-mode`가 알아서 시작된다. 이름으로 부르려면 Claude Code에서 `/btv-mode`, Codex에서 `$btv-mode`를 쓴다. 나머지 일곱 개는 mode나 다른 스킬 세트가 부르며 혼자 부르지 않는다.
 
 처음 쓸 때 Claude가 `resolve-op55-tools`의 `setup.mjs`를 돌려 사운드폰트 뱅크(88MB)를 `~/.cache/op55/banks`에 받는다. 필요한 것은 Node 18 이상, Python 3과 numpy, ffmpeg다(선택 기능인 미리보기 영상에는 Pillow도 필요하다).
 
-**예전 단일 `op55` 스킬에서 옮겨 올 때.** 입구 이름이 `/op55`에서 `/op55-mode`로 바뀌었다. `add` 명령을 다시 실행해 새 세트를 받은 뒤, 예전 사본이 새 스킬을 가리지 않도록 지운다. 프로젝트에 설치했으면 `npx skills@1.7.4 remove op55`, 전역에 설치했으면 `npx skills@1.7.4 remove -g op55`다. 악보와 뱅크 캐시는 그대로 남는다.
+**예전 버전에서 옮겨 올 때.** 입구 이름은 0.1에서 `/op55`, 0.2에서 `/op55-mode`였고 지금은 `/btv-mode`다. `add` 명령을 다시 실행해 새 세트를 받은 뒤, 예전 사본이 새 스킬을 가리지 않도록 지운다. 0.2에서 왔으면 `npx skills@1.7.4 remove op55-mode`, 0.1에서 왔으면 `npx skills@1.7.4 remove op55`이고, 전역에 설치했으면 `-g`를 붙인다. 악보와 뱅크 캐시는 그대로 남는다.
 
 ## 동작 방식
 
@@ -160,7 +160,7 @@ export function compose({ bar, BEAT, ccRamp }) {
 
 ## 다른 스킬 세트에서 쓰기
 
-- 영상 스킬 세트는 op55를 음악 단계로 쓸 수 있다. `op55-mode`를 부르지 않고 `op55-compose`, `op55-render`, `op55-verify`를 직접 읽고, 확인한 scripts 폴더를 넘긴다.
+- 영상 스킬 세트는 op55를 음악 단계로 쓸 수 있다. `btv-mode`를 부르지 않고 `op55-compose`, `op55-render`, `op55-verify`를 직접 읽고, 확인한 scripts 폴더를 넘긴다.
 - op55가 약속하는 것(스킬 이름, 도구 경로, 명령 인자, 출력 파일, 버전)과 각 파일의 형식은 [`output-contract.md`](skills/resolve-op55-tools/references/output-contract.md)에 있다.
 - 설치된 버전은 `node <scripts>/render.mjs --version`으로 확인한다.
 
@@ -168,7 +168,7 @@ export function compose({ bar, BEAT, ccRamp }) {
 
 ```
 skills/
-  op55-mode/                  입구: 절차를 골라 납품까지 진행
+  btv-mode/                   입구: 절차를 골라 납품까지 진행
     playbooks/                create-cue(새 BGM), revise-cue(피드백, 나레이션 빈틈, 완성 영상의 음악 교체)
   op55-compose/               큐 시트, 격자, score.mjs. references/에 악보 API, 영상용 편곡
   op55-render/                WAV·분석·메타 렌더, 요청할 때만 미리보기 영상(references/preview.md)
