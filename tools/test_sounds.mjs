@@ -35,6 +35,30 @@ function audition(lib, id = 'fixture-sine') {
 }
 const edit = (file, fn) => writeFileSync(file, fn(readFileSync(file, 'utf8')));
 const editSpec = (lib, id, fn) => edit(join(lib, id, 'sound.json'), s => JSON.stringify(fn(JSON.parse(s)), null, 2));
+const manifestOf = dir => JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'));
+
+// fixture-sine's voice with the sample expression, the right channel or the output buffers swapped out.
+const voice = ({ sample = 'params.level * vel * env * Math.sin(TAU * (f * t + ph))', right = 'L[i]', reuse = false } = {}) => `export const api = 1;
+export default function voice({ dsp, constants, params }) {
+  const { SR, TAU, clamp, smooth } = dsp, bufL = new Float32Array(${reuse ? '10 * SR' : 0}), bufR = new Float32Array(${reuse ? '10 * SR' : 0});
+  return ({ midi, dur, vel }, rng) => {
+    const f = constants.a4 * Math.pow(2, (midi - 69) / 12), n = Math.round((dur + constants.release) * SR), ph = rng();
+    const L = ${reuse ? 'bufL.subarray(0, n)' : 'new Float32Array(n)'}, R = ${reuse ? 'bufR.subarray(0, n)' : 'new Float32Array(n)'};
+    for (let i = 0; i < n; i++) {
+      const t = i / SR, env = smooth(clamp(t / constants.attack, 0, 1)) * (t < dur ? 1 : 1 - smooth((t - dur) / constants.release));
+      L[i] = ${sample};
+      R[i] = ${right};
+    }
+    return [L, R];
+  };
+}
+`;
+function makeSound(lib, id, src, spec = s => s) {
+  const r = sounds(lib, 'new', id, '--from', 'fixture-sine');
+  assert.equal(r.status, 0, r.out);
+  writeFileSync(join(lib, id, 'voice.mjs'), src);
+  editSpec(lib, id, spec);
+}
 
 const LINE = [60, 64, 67, 72].map((midi, i) => ({ t: 0.5 + i * 0.4, dur: 0.35, midi, vel: 0.8 }));
 function score({ part, events = LINE, composeThrows = false, compose = null, ensemble = { lead: part }, more = {} }) {
@@ -228,6 +252,14 @@ test('audition refuses a nondeterministic voice, more than nine presets and more
   r = sounds(axes, 'audition', 'fixture-sine');
   assert.equal(r.status, 1);
   assert.match(r.out, /axes: at most 3/);
+});
+
+test('a voice that reuses its output buffer auditions the same samples as one that does not', () => {
+  const lib = library();
+  makeSound(lib, 'fresh-sine', voice());
+  makeSound(lib, 'reuse-sine', voice({ reuse: true }));
+  const clips = id => manifestOf(audition(lib, id).dir).clips.map(c => [c.render, c.sha256]);
+  assert.deepEqual(clips('reuse-sine'), clips('fresh-sine'));
 });
 
 test('audition, measure and approve: verify.py --sound writes the claims, and verdict binds to the clip the user heard', () => {

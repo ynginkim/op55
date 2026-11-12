@@ -239,14 +239,22 @@ function withSeed(ns, fn) {
   try { return fn(); } finally { setSeed(prev); }
 }
 
+// Mixes each note in as soon as it is rendered, for a proof and a cue alike, so a voice that reuses its output buffer sounds
+// the same in both. Returns the sample after the note's end.
+function placeNote(mx, stem, play, e, rng, gain, pan, sends) {
+  const [L, R] = play({ midi: e.midi, dur: e.dur, vel: e.vel ?? 0.8 }, rng);
+  mx.put(stem, S(e.t), L, R, gain, pan, sends);
+  return S(e.t) + L.length;
+}
+
 function renderProof(pkg, factory, params) {
   const { notes } = proofOf(pkg.spec);
   return withSeed(PROOF_SEED, () => {
     const play = instantiate(pkg, factory, params);
-    const bufs = notes.map((e, i) => play({ midi: e.midi, dur: e.dur, vel: e.vel }, makeRng(`proof:${i}`)));
-    const mx = new Mixer(Math.max(...notes.map((e, i) => S(e.t) + bufs[i][0].length)));
-    notes.forEach((e, i) => mx.put('proof', S(e.t), bufs[i][0], bufs[i][1], 1, 0, {}));
-    return { L: mx.L, R: mx.R, render: pcmHash(mx.L, mx.R), lufs: integrated(blockPower(mx.L, mx.R)) };
+    const mx = new Mixer(Math.max(...notes.map(e => S(e.t) + Math.ceil((e.dur + MAX_TAIL_S) * SR))));
+    const end = Math.max(...notes.map((e, i) => placeNote(mx, 'proof', play, e, makeRng(`proof:${i}`), 1, 0, {})));
+    const L = mx.L.slice(0, end), R = mx.R.slice(0, end);
+    return { L, R, render: pcmHash(L, R), lufs: integrated(blockPower(L, R)) };
   });
 }
 
@@ -332,10 +340,7 @@ export async function loadApproved(name, part) {
           : e.midi < lo || e.midi > hi ? `midi ${e.midi} is outside the approved register ${lo}-${hi}; the user did not hear it there. Transpose the line, or widen the register and audition again` : null;
         if (bad) throw new Error(`${where}: event ${i} (t ${e?.t}): ${bad}`);
       });
-      for (const e of events) {
-        const [L, R] = note({ midi: e.midi, dur: e.dur, vel: e.vel ?? 0.8 }, makeRng(`${name}:${e.t.toFixed(6)}:${e.midi}`));
-        mx.put(name, S(e.t), L, R, gain * calib, pan, sends);
-      }
+      for (const e of events) placeNote(mx, name, note, e, makeRng(`${name}:${e.t.toFixed(6)}:${e.midi}`), gain * calib, pan, sends);
       return { notes: events.length };
     },
   };
