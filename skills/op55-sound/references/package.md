@@ -110,7 +110,7 @@ node "$S/sounds.mjs" verdict <id> --audition <digest> --clip <n> --approve|--cha
 
 Exit codes: 0 done, 1 refused (the message says why and what to do), 2 usage.
 
-- `audition` renders each preset's proof phrase twice and refuses if the two differ. Clips are loudness-matched to -20 LUFS. The digest covers every input and every render, so a changed sound gets a new folder. If an existing folder's files no longer match its manifest, it refuses; move that folder aside.
+- `audition` renders each preset's proof phrase twice and refuses if the two differ. Clips are loudness-matched to -20 LUFS. When a clip would then peak above -1 dBFS, every clip of that audition moves down to one lower target, so they stay matched and none clips; the output and the manifest's `levelLufs` give the target used, and each clip's peak. The digest covers every input and every render, so a changed sound gets a new folder. If an existing folder's files no longer match its manifest, it refuses; move that folder aside.
 - `verify.py --sound` measures the claims recorded in the manifest and refuses if `sound.json` claims changed since the audition.
 - `verdict --approve` refuses unless every claim passed in that audition's `checks.json`, the clip file is unchanged, and a fresh render of the current package reproduces the clip's recipe and render. `--change` and `--reject` are always accepted. `--words` is required.
 
@@ -140,5 +140,5 @@ export const ensemble = {
 
 - Copy `sound`, `preset` and `recipe` from `node "$S/sounds.mjs"`. A sound part takes only `sound`, `preset`, `recipe`, `pan`, `gain`, `sends`.
 - Events are `{ t, dur, midi, vel? }` (vel defaults to 0.8) with `midi` inside the register.
-- At part gain 1 the sound plays at the level the user heard (-20 LUFS on the proof phrase). `mix`, `--stems`, `--mute` work as for any part.
+- At part gain 1 the sound plays its proof phrase at -20 LUFS, the level the clips are matched to. An audition that lowered its target played the clips quieter, not differently. `mix`, `--stems`, `--mute` work as for any part.
 - `music.meta.json` credits gain `{ part, sound, preset, recipe, render, approvedAt, title, license, credit, sources, constants }`.

@@ -272,7 +272,7 @@ export function glue(L, R, { thr = -18, ratio = 1.8, knee = 8, att = 0.02, rel =
   return maxGr;
 }
 
-export function writeWav24(path, L, R) {
+export function wav24(L, R) {
   const n = L.length, data = n * 6, buf = Buffer.alloc(44 + data);
   buf.write('RIFF', 0); buf.writeUInt32LE(36 + data, 4); buf.write('WAVE', 8); buf.write('fmt ', 12);
   buf.writeUInt32LE(16, 16); buf.writeUInt16LE(1, 20); buf.writeUInt16LE(2, 22); buf.writeUInt32LE(SR, 24);
@@ -285,5 +285,6 @@ export function writeWav24(path, L, R) {
       buf[o++] = v & 255; buf[o++] = (v >> 8) & 255; buf[o++] = (v >> 16) & 255;
     }
   }
-  writeFileSync(path, buf);
+  return buf;
 }
+export function writeWav24(path, L, R) { writeFileSync(path, wav24(L, R)); }

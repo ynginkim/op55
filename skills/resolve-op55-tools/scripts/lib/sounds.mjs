@@ -16,13 +16,15 @@ import { createHash } from 'node:crypto';
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, truncateSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { SR, TAU, mtof, db, clamp, smooth, blep, SVF, biquad, butterHP, noise, makeRng, getSeed, setSeed, blockPower, integrated, writeWav24 } from './dsp.mjs';
+import { SR, TAU, mtof, db, clamp, smooth, blep, SVF, biquad, butterHP, noise, makeRng, getSeed, setSeed, blockPower, integrated, wav24 } from './dsp.mjs';
 import { Mixer } from './instruments.mjs';
 
 export const VOICE_API = 1;
 export const VOICE_DSP = Object.freeze({ SR, TAU, mtof, db, clamp, smooth, blep, SVF, biquad, butterHP, noise });
 // Audition clips are matched to this loudness and a cue part at gain 1 plays its preset at it, so the cue level is the heard level.
 export const LEVEL_LUFS = -20;
+// No audition clip peaks above this sample peak (dBFS); the margin covers peaks between samples on playback.
+export const CLIP_CEILING_DB = -1;
 
 const PROOF_SEED = 'maelzel-proof';
 const MAX_TAIL_S = 8, MAX_PRESETS = 9, MAX_AXES = 3, MAX_AUDITION_S = 300;
@@ -266,6 +268,10 @@ function renderProbe(pkg, factory, claim) {
   return { params, bytes: Buffer.from(x.buffer), frames: L.length };
 }
 
+const peakDb = pcm => { let m = 0; for (const ch of [pcm.L, pcm.R]) for (let i = 0; i < ch.length; i++) m = Math.max(m, Math.abs(ch[i])); return 20 * Math.log10(m); };
+// The bytes of an audition clip: the proof phrase at `target` LUFS.
+const clipWav = (pcm, target) => { const g = db(target - pcm.lufs); return wav24(pcm.L.map(v => v * g), pcm.R.map(v => v * g)); };
+
 // ---------------------------------------------------------------- verdicts and status
 
 function readVerdicts(pkg) {
@@ -454,8 +460,11 @@ export async function auditionSound(id) {
     if (a.render !== b.render) throw new Error(`${id} preset "${preset}" is not deterministic: two renders of the proof phrase differ. A note must be a pure function of (note, rng), with no state kept between notes or renders`);
     if (!Number.isFinite(a.lufs)) throw new Error(`${id} preset "${preset}" renders the proof phrase as silence`);
     return { n: i + 1, preset, params, axes: Object.fromEntries(spec.axes.filter(k => k in params).map(k => [k, params[k]])), recipe: recipeOf(pkg, params),
-      render: a.render, lufs: r2(a.lufs), gainDb: r2(LEVEL_LUFS - a.lufs), seconds: r2(a.L.length / SR), file: `clip-${i + 1}.wav`, pcm: a };
+      render: a.render, lufs: r2(a.lufs), seconds: r2(a.L.length / SR), file: `clip-${i + 1}.wav`, pcm: a, peak: peakDb(a) };
   });
+  // One target for every clip keeps them loudness-matched: LEVEL_LUFS, lowered when a clip would otherwise peak above the ceiling.
+  const target = Math.min(LEVEL_LUFS, ...clips.map(c => Math.floor((CLIP_CEILING_DB - c.peak + c.pcm.lufs) * 100) / 100));
+  for (const c of clips) Object.assign(c, { gainDb: r2(target - c.pcm.lufs), peakDb: r2(c.peak + target - c.pcm.lufs) });
   const total = clips.reduce((s, c) => s + c.seconds, 0);
   if (total > MAX_AUDITION_S) throw new Error(`${id}: ${clips.length} clips last ${total.toFixed(0)} s; an audition is at most ${MAX_AUDITION_S} s of listening`);
   const probes = spec.claims.map(c => {
@@ -476,14 +485,14 @@ export async function auditionSound(id) {
   rmSync(tmp, { recursive: true, force: true });
   mkdirSync(tmp, { recursive: true });
   for (const c of clips) {
-    const g = db(LEVEL_LUFS - c.pcm.lufs);
-    writeWav24(join(tmp, c.file), c.pcm.L.map(v => v * g), c.pcm.R.map(v => v * g));
-    c.sha256 = sha256(readFileSync(join(tmp, c.file)));
+    const bytes = clipWav(c.pcm, target);
+    writeFileSync(join(tmp, c.file), bytes);
+    c.sha256 = sha256(bytes);
   }
   for (const p of probes) writeFileSync(join(tmp, p.file), p.bytes);
   const manifest = {
-    v: 1, sound: id, digest, api: VOICE_API, rate: SR, levelLufs: LEVEL_LUFS, proof, axes: spec.axes,
-    clips: clips.map(({ pcm, ...c }) => c), claims: spec.claims, probes: probes.map(({ bytes, ...p }) => p),
+    v: 1, sound: id, digest, api: VOICE_API, rate: SR, levelLufs: target, proof, axes: spec.axes,
+    clips: clips.map(({ pcm, peak, ...c }) => c), claims: spec.claims, probes: probes.map(({ bytes, ...p }) => p),
   };
   writeFileSync(join(tmp, 'manifest.json'), JSON.stringify(manifest, null, 1) + '\n');
   writeFileSync(join(tmp, 'index.html'), indexHtml(id, manifest.clips));

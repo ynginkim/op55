@@ -90,12 +90,12 @@ function refused(r, ...expected) {
   assert.equal(r.wav, false, 'no WAV is written');
   for (const e of expected) assert.ok(r.out.includes(e), `missing ${JSON.stringify(e)} in:\n${r.out}`);
 }
-function peak24(file) {
-  const b = readFileSync(file);
-  let m = 0;
-  for (let o = 44; o + 2 < b.length; o += 3) { let v = b[o] | (b[o + 1] << 8) | (b[o + 2] << 16); if (v >= 1 << 23) v -= 1 << 24; m = Math.max(m, Math.abs(v)); }
-  return m / 8388607;
+function readWav24(file) {
+  const b = readFileSync(file), n = (b.length - 44) / 6, L = new Float32Array(n), R = new Float32Array(n);
+  for (let i = 0, o = 44; i < n; i++) for (const ch of [L, R]) { let v = b[o] | (b[o + 1] << 8) | (b[o + 2] << 16); if (v >= 1 << 23) v -= 1 << 24; ch[i] = v / 8388607; o += 3; }
+  return [L, R];
 }
+const peak24 = file => Math.max(...readWav24(file).map(ch => ch.reduce((m, v) => Math.max(m, Math.abs(v)), 0)));
 
 test('an approved preset renders in a cue, and music.meta.json describes and credits it', () => {
   const r = render(FIXTURES, { part: part({ pan: 0.1 }) }, ['--stems', 'lead']);
@@ -260,6 +260,22 @@ test('a voice that reuses its output buffer auditions the same samples as one th
   makeSound(lib, 'reuse-sine', voice({ reuse: true }));
   const clips = id => manifestOf(audition(lib, id).dir).clips.map(c => [c.render, c.sha256]);
   assert.deepEqual(clips('reuse-sine'), clips('fresh-sine'));
+});
+
+test('audition lowers one shared loudness target so that no clip peaks above -1 dBFS', async () => {
+  const lib = library();
+  makeSound(lib, 'click', voice({ sample: 'params.click ? (t < 0.001 ? params.level * vel : 0) : params.level * vel * env * Math.sin(TAU * (f * t + ph))' }),
+    s => ({ ...s, presets: { sine: { level: 0.5, click: 0 }, click: { level: 0.5, click: 1 } }, axes: ['click'], claims: [] }));
+  const a = audition(lib, 'click'), m = manifestOf(a.dir);
+  assert.ok(m.levelLufs < -20, `a 1 ms click cannot reach -20 LUFS below -1 dBFS, yet the target is ${m.levelLufs}`);
+  assert.match(a.out, new RegExp(`matched to ${m.levelLufs} LUFS`));
+  const { blockPower, integrated } = await import(pathToFileURL(join(scripts, 'lib/dsp.mjs')).href);
+  for (const c of m.clips) {
+    const lufs = integrated(blockPower(...readWav24(join(a.dir, c.file))));
+    assert.ok(Math.abs(lufs - m.levelLufs) < 0.05, `clip ${c.n} plays at ${lufs.toFixed(2)} LUFS, not the shared ${m.levelLufs}`);
+  }
+  const peaks = m.clips.map(c => 20 * Math.log10(peak24(join(a.dir, c.file))));
+  assert.ok(Math.max(...peaks) <= -1 + 1e-3 && Math.max(...peaks) > -1.1, `the loudest clip peaks just under -1 dBFS: ${peaks}`);
 });
 
 test('audition, measure and approve: verify.py --sound writes the claims, and verdict binds to the clip the user heard', () => {

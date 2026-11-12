@@ -9,7 +9,7 @@
 //   node <skill>/scripts/sounds.mjs verdict <id> --audition <digest> --clip <n> (--approve | --change | --reject) --words "<the user's words>"
 //
 // Exit codes: 0 done, 1 refused, 2 usage.
-import { listSounds, newSound, auditionSound, recordVerdict, soundsRoot, LEVEL_LUFS } from './lib/sounds.mjs';
+import { listSounds, newSound, auditionSound, recordVerdict, soundsRoot, LEVEL_LUFS, CLIP_CEILING_DB } from './lib/sounds.mjs';
 
 const USAGE = 'usage: node sounds.mjs [--all] [--json] | new <id> [--from <id>] | audition <id> | verdict <id> --audition <digest> --clip <n> (--approve|--change|--reject) --words "<text>"';
 const VALUED = ['from', 'audition', 'clip', 'words'], FLAGS = ['all', 'json', 'approve', 'change', 'reject', 'help'];
@@ -51,8 +51,9 @@ const COMMANDS = {
     if (!id || pos.length > 1) usage();
     const { dir, digest, manifest, reused } = await auditionSound(id);
     const total = manifest.clips.reduce((s, c) => s + c.seconds, 0);
-    console.log(`${id}: ${manifest.clips.length} clips, ${total.toFixed(1)} s, matched to ${LEVEL_LUFS} LUFS${reused ? ' (same inputs as before: existing audition reused)' : ''}`);
-    for (const c of manifest.clips) console.log(`  ${c.n}  ${c.preset}  ${Object.entries(c.axes).map(([k, v]) => `${k} ${v}`).join(' · ')}`);
+    const lowered = manifest.levelLufs < LEVEL_LUFS ? ` (lowered from ${LEVEL_LUFS} so that no clip peaks above ${CLIP_CEILING_DB} dBFS; a cue part at gain 1 still plays at ${LEVEL_LUFS})` : '';
+    console.log(`${id}: ${manifest.clips.length} clips, ${total.toFixed(1)} s, matched to ${manifest.levelLufs} LUFS${lowered}${reused ? ' (same inputs as before: existing audition reused)' : ''}`);
+    for (const c of manifest.clips) console.log(`  ${c.n}  ${c.preset}  ${Object.entries(c.axes).map(([k, v]) => `${k} ${v}`).join(' · ')}${c.peakDb === undefined ? '' : `  peak ${c.peakDb.toFixed(1)} dBFS`}`);
     console.log(`page: ${dir}/index.html (or play the clip WAVs)\nmeasure: python3 "$S/verify.py" --sound ${dir}\naudition ${digest}`);
   },
   async verdict() {
