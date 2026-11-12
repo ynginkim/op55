@@ -34,7 +34,7 @@ Two more things from Beethoven's desk made it into the code. Both carry the name
 
 ## Two modes: Beethoven and Mälzel
 
-op55 has two modes, one for each man. `btv-mode` composes the cue. `mz-mode` builds the instruments a cue may use.
+op55 has two modes, one for each man: `btv-mode` (Beethoven) composes the cue, and `mz-mode` (Mälzel) builds the instruments a cue may use.
 
 Mälzel built machines that Beethoven used or wrote for: the ear trumpets, and the Panharmonicon, a mechanical orchestra for which Beethoven began *Wellington's Victory* (Op. 91) at Mälzel's suggestion. He also put his name on other people's work. He patented Winkel's metronome, claimed Op. 91 as his own until Beethoven sued him, and toured the Mechanical Turk, a chess machine with a man hidden inside.
 
