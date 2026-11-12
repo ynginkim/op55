@@ -53,7 +53,11 @@ There is no stored status. Status is worked out from `verdicts.jsonl` and a fres
 }
 ```
 
-- `role` is `lead`, `pad` or `bass`. It picks the proof phrase, so it is part of the approval.
+- `role` is `lead`, `pad` or `bass`. It picks the proof phrase, so it is part of the approval. The phrases, each spread over the low, middle and high thirds of `register`:
+  - `lead`: in each third, four notes 0.4 s apart rising in velocity (0.5 to 1), one short loud note and one long soft note. About 10 s.
+  - `pad`: in each third, a held minor-seventh chord (3.5 s) at soft, middle and loud velocity, then one short loud and one short soft note. About 10.4 s.
+  - `bass`: in each third, six short notes alternating the third's bottom and top, then one long soft note. About 9.6 s.
+  - There is no one-shot role yet. A bell, hit or stinger is auditioned as a phrase: pick the nearest role and tell the user the clips are phrases, not single strikes. A one-shot role is an op55 change.
 - `register` is the MIDI range the proof phrase covers. A cue may play only inside it.
 - Every constant has `value` and exactly one of `source` (`"<sources key>: <table, section, page>"`) or `guess` (the reason). A number without one of them is not allowed.
 - `presets`: 1 to 9 named, frozen value sets. A cue cannot change a value; another setting is another preset, heard separately.
@@ -74,7 +78,7 @@ export default function voice({ dsp, constants, params }) {
 
 - `dsp` is frozen: `SR TAU mtof db clamp smooth blep SVF biquad butterHP noise` from op55's `lib/dsp.mjs`. `butterHP(x, fc)` and `biquad(x, b0, b1, b2, a1, a2)` filter a Float32Array in place, and `butterHP` assumes 48 kHz.
 - `constants` are the `sound.json` values without provenance. `params` is the preset (plus a probe's `set` overrides in an audition).
-- `note` is `{ midi, dur, vel }`. Return a Float32Array pair of equal length, at most `dur + 8` seconds. The engine places it, applies gain, pan and sends.
+- `note` is `{ midi, dur, vel }`. Return a Float32Array pair of equal length, at most `dur + 8` seconds. The engine places it, applies gain, pan and sends. A sound whose source states a longer decay (Chowning's 15 s bell) is cut at that length: tell the user, and do not claim the decay.
 - `rng` is a seeded op55 stream (`r()`, `r.range`, `r.int`, `r.pick`, `r.chance`, `r.gauss`). Same note and stream, same samples.
 - No `import`, `require`, `process`, `globalThis`, `Date`, `performance` or `Math.random` outside comments. The loader imports the exact bytes it hashed, so the voice cannot load other files.
 
@@ -95,7 +99,10 @@ A claim states a property the source states, with the source's own numbers, and 
 
 Claims measure the probe's mono sum (left plus right). A probe whose channels cancel there fails, with that reason, and is not measured.
 
-`probe`: `{ preset, set?, midi, dur (≤ 30 s), vel? }`. `set` may only override that preset's params. Claim ids follow the id pattern (no dots).
+`probe`: `{ preset, set?, midi, dur (≤ 30 s), vel? }`. `set` may only override that preset's params, so a value a claim must hold fixed (a decay constant, a modulation index) has to be a preset param. Claim ids follow the id pattern (no dots).
+
+- Non-integer spectra: for each component, name the integer harmonic nearest to it and state the offset in cents. Chowning's FM sidebands at a 1:1.4 ratio are measured this way.
+- `levelsDb` holds one side-against-centre value. There is no kind yet for decay time, spectral centroid, or a general amplitude ratio. A source property that needs one stays unmeasured: say so in the report instead of inventing a proxy claim.
 
 Measured for every clip as well (numbers, not taste): share of power in 300 to 4000 Hz over both channels, L/R correlation, crest factor, loudness of the low, middle and high thirds of the proof phrase.
 

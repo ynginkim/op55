@@ -51,7 +51,7 @@ hard constraint는 `op55-sound`에도 있다. 라이선스가 없거나 GPL인 �
 
 ## 경험 남기기
 
-같은 결함이 두 번 생기면 그 일을 맡은 skill의 reference에 기록한다. 출처와 측정 문제는 `op55-sound`의 references, 수치 판독 문제는 `op55-verify`의 references다. 다음에 만들 소리 후보와 출처는 `op55-sound/references/sources.md`에 더한다. 공개 저장소이므로 사용자의 판정 원문이나 프로젝트 자료를 넣지 않는다.
+같은 결함이 두 번 생기면 그 일을 맡은 skill의 reference에 기록한다. 출처와 측정 문제는 `op55-sound`의 references, 수치 판독 문제는 `op55-verify`의 references다. 다음에 만들 소리 후보와 출처는 op55 저장소에서 작업할 때 `op55-sound/references/sources.md`에 더한다. 설치본에서는 보고에 후보로 남긴다. 공개 저장소이므로 사용자의 판정 원문이나 프로젝트 자료를 넣지 않는다.
 
 ## Principles
 
