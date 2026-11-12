@@ -384,6 +384,19 @@ test('band power counts DC once and other bins for both sides: 1 + sin puts -1.7
   assert.equal(c.pass, true, out);
 });
 
+test('fitness measures each channel: an inverted right channel writes valid JSON with the same speech share', () => {
+  const lib = library();
+  makeSound(lib, 'mono-sine', voice());
+  makeSound(lib, 'wide-sine', voice({ right: '-L[i]' }));
+  const mono = measured(lib, 'mono-sine'), wide = measured(lib, 'wide-sine');
+  assert.equal(wide.fitness['1'].speech, mono.fitness['1'].speech);
+  assert.equal(wide.fitness['1'].corr, -1);
+  assert.deepEqual(wide.claims.map(c => [c.pass, c.measured]), [[false, null], [false, null]]);
+  assert.match(wide.out, /channels cancel in the mono sum that claims measure/);
+  const r = sounds(lib, 'verdict', 'wide-sine', '--audition', wide.digest, '--clip', '1', '--change', '--words', '조금 더 좁게요.');
+  assert.equal(r.status, 0, r.out);
+});
+
 test('verify.py --sound refuses claims edited after the audition', () => {
   const lib = library(), a = audition(lib);
   editSpec(lib, 'fixture-sine', s => ({ ...s, claims: s.claims.slice(0, 1) }));

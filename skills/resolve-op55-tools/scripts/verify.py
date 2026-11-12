@@ -435,7 +435,7 @@ def kweighted(x, sr):
 
 def fitness(x, segments, sr):
     L, R = x[:, 0], x[:, 1]
-    P = np.abs(np.fft.rfft((L + R) / 2)) ** 2
+    P = one_sided(np.abs(np.fft.rfft(L)) ** 2 + np.abs(np.fft.rfft(R)) ** 2, len(L))
     f = np.fft.rfftfreq(len(L), 1 / sr)
     corr = float((L * R).sum() / np.sqrt((L * L).sum() * (R * R).sum() + 1e-30))
     rms = np.sqrt((x * x).mean())
@@ -465,8 +465,13 @@ def sound_main(adir):
     claims = []
     for c in man["claims"]:
         p = next(q for q in man["probes"] if q["claim"] == c["id"])
-        x = np.fromfile(adir / p["file"], "<f4").reshape(-1, 2).astype(np.float64)
-        ok, measured, expected, tol, text = CLAIMS[c["kind"]](x.mean(1), p["f0"], c, sr)
+        mono = np.fromfile(adir / p["file"], "<f4").reshape(-1, 2).astype(np.float64).mean(1)
+        if not np.any(mono):
+            why = "the probe's left and right channels cancel in the mono sum that claims measure"
+            claims.append({"id": c["id"], "source": c["source"], "pass": False, "measured": None, "why": why})
+            print(f"[claim] ✗ {c['id']}: not measured: {why}  ({c['source']})")
+            continue
+        ok, measured, expected, tol, text = CLAIMS[c["kind"]](mono, p["f0"], c, sr)
         claims.append({"id": c["id"], "source": c["source"], "pass": bool(ok), "measured": measured, "expected": expected, "tol": tol})
         print(f"[claim] {'✓' if ok else '✗'} {c['id']}: {text}  ({c['source']})")
     fit = {}
@@ -483,7 +488,7 @@ def sound_main(adir):
         print(f"[sound] {dest} already holds these results")
         return
     tmp = adir / f".checks-{os.getpid()}.json"
-    tmp.write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n")
+    tmp.write_text(json.dumps(out, indent=1, ensure_ascii=False, allow_nan=False) + "\n")
     try:
         os.link(tmp, dest)
     finally:

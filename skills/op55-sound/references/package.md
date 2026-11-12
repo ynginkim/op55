@@ -93,9 +93,11 @@ A claim states a property the source states, with the source's own numbers, and 
 | `partials` | `harmonic`, `count`, `expect: { cents: [...] }` or `{ outerCents: [lo, hi] }`, optional `levelsDb: { sideVsCentre }`, `tol: { cents, db? }` | the `count` strongest peaks within ±250 cents of `harmonic × f0` (long Blackman-Harris FFT, parabolic interpolation), in cents from `harmonic × f0`; with `levelsDb`, each side peak's level against the centre |
 | `band` | `lo`, `hi` (multiples of f0), exactly one of `maxDb`, `minDb` | power in `[lo·f0, hi·f0]` relative to total, in dB |
 
+Claims measure the probe's mono sum (left plus right). A probe whose channels cancel there fails, with that reason, and is not measured.
+
 `probe`: `{ preset, set?, midi, dur (≤ 30 s), vel? }`. `set` may only override that preset's params. Claim ids follow the id pattern (no dots).
 
-Measured for every clip as well (numbers, not taste): share of power in 300 to 4000 Hz, L/R correlation, crest factor, loudness of the low, middle and high thirds of the proof phrase.
+Measured for every clip as well (numbers, not taste): share of power in 300 to 4000 Hz over both channels, L/R correlation, crest factor, loudness of the low, middle and high thirds of the proof phrase.
 
 ## Commands
 
