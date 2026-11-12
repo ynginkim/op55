@@ -77,7 +77,7 @@ A request like this starts `btv-mode` by itself. To call it by name, type `/btv-
 
 On first use Claude runs `setup.mjs` from `resolve-op55-tools`, which downloads the SoundFont banks (88 MB) into `~/.cache/op55/banks`. Requirements: Node ≥ 18, Python 3 with numpy, and ffmpeg (plus Pillow for the optional preview video).
 
-**Upgrading from an older version.** The entry was `/op55` in 0.1 and `/op55-mode` in 0.2. It is now `/btv-mode`. Run the `add` command again to get the new set, then remove the old copy so it cannot shadow the new one: `npx skills@1.7.4 remove op55-mode` (from 0.2) or `npx skills@1.7.4 remove op55` (from 0.1) in the project, and add `-g` if you installed it globally. If your own files call `/op55-mode` or `$op55-mode` (a project CLAUDE.md or AGENTS.md, a script, another skillset), change them to the new name. Your scores and the bank cache are not touched.
+**Upgrading from an older version.** The entry was `/op55` in 0.1 and `/op55-mode` in 0.2. It is now `/btv-mode`, short for Beethoven. Run the `add` command again to get the new set, then remove the old copy so it cannot shadow the new one: `npx skills@1.7.4 remove op55-mode` (from 0.2) or `npx skills@1.7.4 remove op55` (from 0.1) in the project, and add `-g` if you installed it globally. If your own files call `/op55-mode` or `$op55-mode` (a project CLAUDE.md or AGENTS.md, a script, another skillset), change them to the new name. Your scores and the bank cache are not touched.
 
 ## How it works
 
