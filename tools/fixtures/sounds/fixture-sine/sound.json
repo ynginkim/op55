@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "title": "Fixture sine (op55 tests)",
+  "summary": "One sine per note, with an optional second harmonic. Exists so tools/test_sounds.mjs can exercise the library gate.",
+  "role": "lead",
+  "register": [48, 84],
+  "tags": ["sine", "test"],
+  "sources": {
+    "iso16": {
+      "cite": "ISO 16:1975, Acoustics: Standard tuning frequency (Standard musical pitch)",
+      "url": "https://www.iso.org/standard/3601.html"
+    },
+    "sasp": {
+      "cite": "Julius O. Smith III, Spectral Audio Signal Processing, W3K Publishing, 2011",
+      "url": "https://ccrma.stanford.edu/~jos/sasp/",
+      "note": "A sinusoid's spectrum is a single line at its frequency."
+    }
+  },
+  "constants": {
+    "a4": { "value": 440, "source": "iso16: clause 1, A4 = 440 Hz" },
+    "attack": { "value": 0.01, "guess": "Short enough to read as an onset, long enough not to click." },
+    "release": { "value": 0.2, "guess": "Long enough to end a note without a click." }
+  },
+  "presets": {
+    "pure": { "level": 0.5, "h2": 0 },
+    "bright": { "level": 0.5, "h2": 0.3 }
+  },
+  "axes": ["h2"],
+  "defaults": { "pan": 0, "sends": { "plate": 0.05, "hall": 0.1 } },
+  "claims": [
+    {
+      "id": "a4-in-tune",
+      "kind": "partials",
+      "source": "iso16: clause 1, A4 = 440 Hz",
+      "probe": { "preset": "pure", "midi": 69, "dur": 2 },
+      "harmonic": 1,
+      "count": 1,
+      "expect": { "cents": [0] },
+      "tol": { "cents": 1 }
+    },
+    {
+      "id": "nothing-below-f0",
+      "kind": "band",
+      "source": "sasp: Sinusoids, one spectral line at the sinusoid's frequency",
+      "probe": { "preset": "pure", "midi": 57, "dur": 1 },
+      "lo": 0,
+      "hi": 0.7,
+      "maxDb": -40
+    }
+  ],
+  "license": "MIT, op55 test fixture.",
+  "credit": null
+}
