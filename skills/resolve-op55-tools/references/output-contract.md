@@ -10,14 +10,14 @@ op55 promises the items below. Anything else can change in any release: the fold
 
 | Item | What is promised |
 | --- | --- |
-| Skill names | `btv-mode` and `mz-mode` for direct use. `op55-compose`, `op55-render`, `op55-verify` and `resolve-op55-tools`, which another skillset reads directly. `op55-sound` is read by mz-mode |
+| Skill names | `btv-mode` and `mz-mode` (beta) for direct use. `op55-compose`, `op55-render`, `op55-verify` and `resolve-op55-tools`, which another skillset reads directly. `op55-sound` is read by mz-mode |
 | Tools | `resolve-op55-tools/scripts/` holds `render.mjs`, `verify.py` (including `--sound`), `setup.mjs`, `preview.py` and `sounds.mjs`. When the folder is passed as an environment variable, the name is `OP55_SCRIPTS` |
-| Sound library | `OP55_SOUNDS` (default: the .op55/sounds folder in the home directory), `sound.json` schema 1, voice API 1, `verdicts.jsonl` line v1, the `ensemble` sound part `{ sound, preset, recipe, pan?, gain?, sends? }`, as described in the op55-sound skill's package reference |
+| Sound library (beta) | `OP55_SOUNDS` (default: the .op55/sounds folder in the home directory), `sound.json` schema 1, voice API 1, `verdicts.jsonl` line v1, the `ensemble` sound part `{ sound, preset, recipe, pan?, gain?, sends? }`, as described in the op55-sound skill's package reference |
 | Command-line flags | The flags shown by `render.mjs --help` and `verify.py --help` |
 | Output files | The table under "Files" below |
 | Version | `metadata.version` in `resolve-op55-tools/SKILL.md`. `node "$S/render.mjs" --version` prints it as `op55 <version>` |
 
-A change to any of these is a breaking change. Before 1.0 it raises the minor version (0.2 to 0.3), and CHANGELOG describes the migration. A caller records the version it used. Whether a newer op55 still works is decided by the acceptance check at the end of this file, not by the number alone.
+Beta items are the exception: `mz-mode`, `op55-sound`, `sounds.mjs`, `verify.py --sound` and the sound library row can change in any release until a release note says they left beta. Another skillset should not depend on them yet. A change to any other item is a breaking change. Before 1.0 it raises the minor version (0.2 to 0.3), and CHANGELOG describes the migration. A caller records the version it used. Whether a newer op55 still works is decided by the acceptance check at the end of this file, not by the number alone.
 
 ## Calling op55 from another skillset
 

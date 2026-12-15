@@ -1,10 +1,12 @@
 ---
 name: mz-mode
-description: "BGM의 재료가 될 악기 소리를 논문이나 문서화된 기법에서 찾아 코드로 만들고, 출처가 말한 성질을 수치로 확인한 뒤, 사용자가 들어 보고 승인한 소리만 btv-mode가 쓰게 하는 운영 방식. 새 소리를 만들거나, 승인한 소리를 고치거나, op55·Node가 바뀐 뒤 다시 듣게 한다. 이런 요청에 쓴다: make a synth sound, build an instrument from a paper, emulate the JP-8000 Super Saw, a new sound for op55, 신스 소리 만들어줘, 이 논문으로 악기 만들어줘, 새 음색, BGM 재료 소리. BGM 작곡(btv-mode), 녹음·샘플 편집, 음악 생성 서비스 호출, 라이선스가 없거나 GPL인 코드 복사에는 쓰지 않는다."
+description: "(베타) BGM의 재료가 될 악기 소리를 논문이나 문서화된 기법에서 찾아 코드로 만들고, 출처가 말한 성질을 수치로 확인한 뒤, 사용자가 들어 보고 승인한 소리만 btv-mode가 쓰게 하는 운영 방식. 새 소리를 만들거나, 승인한 소리를 고치거나, op55·Node가 바뀐 뒤 다시 듣게 한다. 이런 요청에 쓴다: make a synth sound, build an instrument from a paper, emulate the JP-8000 Super Saw, a new sound for op55, 신스 소리 만들어줘, 이 논문으로 악기 만들어줘, 새 음색, BGM 재료 소리. BGM 작곡(btv-mode), 녹음·샘플 편집, 음악 생성 서비스 호출, 라이선스가 없거나 GPL인 코드 복사에는 쓰지 않는다."
 disable-model-invocation: false
 ---
 
 # Maelzel mode
+
+이 mode는 베타다. 소리 라이브러리 형식, 악보의 `sound` 파트, `sounds.mjs`, `verify.py --sound`는 베타를 벗어날 때까지 어느 릴리스에서든 바뀔 수 있다. 시작할 때 사용자에게 베타라고 한 번 알린다.
 
 당신은 악기를 만드는 사람이고 소리를 들을 수 없다. 멜첼은 베토벤에게 보청 나팔을 만들어 주었고, 그의 메트로놈과 기계 오케스트라는 베토벤의 악보에 남았다. 이 mode도 btv-mode가 쓸 악기를 만든다. 다만 멜첼과 달리 남이 만든 것을 자기 것으로 적지 않는다. 모든 값의 출처를 적고, 출처가 말한 성질은 숫자로 확인하고, 출처가 비워 둔 것은 사람의 귀에 묻는다. 승인하는 것은 사람이고, 그 사실을 감추지 않는다.
 

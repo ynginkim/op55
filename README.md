@@ -34,7 +34,7 @@ Two more things from Beethoven's desk made it into the code. Both carry the name
 
 ## Two modes: Beethoven and Mälzel
 
-op55 has two modes, one for each man: `btv-mode` (Beethoven) composes the cue, and `mz-mode` (Mälzel) builds the instruments a cue may use.
+op55 has two modes, one for each man: `btv-mode` (Beethoven) composes the cue, and `mz-mode` (Mälzel) builds the instruments a cue may use. `mz-mode` is in beta: the sound library format and its commands can change in any release until a release note says it left beta.
 
 Mälzel built machines that Beethoven used or wrote for: the ear trumpets, and the Panharmonicon, a mechanical orchestra for which Beethoven began *Wellington's Victory* (Op. 91) at Mälzel's suggestion. He also put his name on other people's work. He patented Winkel's metronome, claimed Op. 91 as his own until Beethoven sued him, and toured the Mechanical Turk, a chess machine with a man hidden inside.
 
@@ -85,7 +85,7 @@ The pinned [`skills@1.7.4` installer](https://github.com/vercel-labs/skills/blob
 npx skills@1.7.4 add ynginkim/op55        # choose Claude Code (or: -a claude-code; -g for every project)
 ```
 
-This installs eleven skills as one set: two entry points, [`btv-mode`](skills/btv-mode/SKILL.md) for music and [`mz-mode`](skills/mz-mode/SKILL.md) for instruments, five work skills and four principles. Keep them together: they read each other through sibling folders, and the render scripts live in one of them (`resolve-op55-tools`).
+This installs eleven skills as one set: two entry points, [`btv-mode`](skills/btv-mode/SKILL.md) for music and [`mz-mode`](skills/mz-mode/SKILL.md) for instruments (beta), five work skills and four principles. Keep them together: they read each other through sibling folders, and the render scripts live in one of them (`resolve-op55-tools`).
 
 Then ask:
 

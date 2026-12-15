@@ -42,7 +42,7 @@ Claude는 아예 듣지 못한다. 그래서 op55는 베토벤이 점점 그래�
 
 ## 두 mode: 베토벤과 멜첼
 
-op55에는 두 사람 몫의 mode가 있다. `btv-mode`(Beethoven)는 cue를 작곡하고, `mz-mode`(Mälzel)는 cue가 쓸 악기를 만든다.
+op55에는 두 사람 몫의 mode가 있다. `btv-mode`(Beethoven)는 cue를 작곡하고, `mz-mode`(Mälzel)는 cue가 쓸 악기를 만든다. `mz-mode`는 베타다. 소리 라이브러리 형식과 명령은 릴리스 노트가 베타 종료를 알리기 전까지 어느 릴리스에서든 바뀔 수 있다.
 
 멜첼은 베토벤이 쓰거나 곡을 써 준 기계를 만들었다. 보청 나팔이 그렇고, 기계 오케스트라 Panharmonicon도 그렇다. 베토벤은 멜첼의 제안으로 그 기계를 위한 「웰링턴의 승리」(Op. 91)를 쓰기 시작했다. 멜첼은 남이 만든 것에 자기 이름을 붙이기도 했다. 빙켈(Winkel)의 메트로놈으로 특허를 냈고, Op. 91이 자기 것이라고 주장하다 베토벤에게 소송을 당했고, 안에 사람이 숨어 체스를 두는 기계 '터크'를 들고 순회했다.
 
@@ -93,7 +93,7 @@ https://github.com/user-attachments/assets/cb2ac109-c193-44be-9398-9627b86ca8a6
 npx skills@1.7.4 add ynginkim/op55        # Claude Code를 고른다(또는 -a claude-code, 모든 프로젝트에 쓰려면 -g)
 ```
 
-스킬 열한 개가 한 벌로 설치된다. 입구 둘(음악은 [`btv-mode`](skills/btv-mode/SKILL.md), 악기는 [`mz-mode`](skills/mz-mode/SKILL.md)), 작업 스킬 다섯, 판단 원칙 넷이다. 서로 형제 폴더로 읽고 렌더 스크립트는 그중 하나(`resolve-op55-tools`)에 들어 있으니 함께 둔다.
+스킬 열한 개가 한 벌로 설치된다. 입구 둘(음악은 [`btv-mode`](skills/btv-mode/SKILL.md), 악기는 [`mz-mode`](skills/mz-mode/SKILL.md), 베타), 작업 스킬 다섯, 판단 원칙 넷이다. 서로 형제 폴더로 읽고 렌더 스크립트는 그중 하나(`resolve-op55-tools`)에 들어 있으니 함께 둔다.
 
 그리고 이렇게 부탁한다.
 

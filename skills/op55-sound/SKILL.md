@@ -1,6 +1,6 @@
 ---
 name: op55-sound
-description: "op55 소리 라이브러리의 악기 하나를 만든다. 묘사나 논문에서 출처를 찾고, 상수표와 sound.json·voice.mjs를 쓰고, 오디션 클립을 렌더하고, 사용자의 판정을 원문으로 기록하고, 승인된 프리셋 목록을 돌려준다. mz-mode가 부르고, op55-compose는 목록만 읽는다."
+description: "(베타) op55 소리 라이브러리의 악기 하나를 만든다. 묘사나 논문에서 출처를 찾고, 상수표와 sound.json·voice.mjs를 쓰고, 오디션 클립을 렌더하고, 사용자의 판정을 원문으로 기록하고, 승인된 프리셋 목록을 돌려준다. mz-mode가 부르고, op55-compose는 목록만 읽는다."
 disable-model-invocation: true
 ---
 

@@ -1,6 +1,6 @@
 interface:
   display_name: "mz-mode"
-  short_description: "논문에서 악기 소리를 만들고 수치로 확인한 뒤 사용자가 들어 승인한 소리만 BGM 재료로 넘기는 운영 방식"
+  short_description: "(베타) 논문에서 악기 소리를 만들고 수치로 확인한 뒤 사용자가 들어 승인한 소리만 BGM 재료로 넘기는 운영 방식"
   default_prompt: "$mz-mode로 JP-8000 Super Saw 소리를 만들어 주세요."
 policy:
   allow_implicit_invocation: true
