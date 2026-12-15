@@ -1,0 +1,6 @@
+interface:
+  display_name: "op55-sound"
+  short_description: "출처를 찾아 op55 소리 패키지를 쓰고 오디션과 판정을 기록한다"
+  default_prompt: "$op55-sound로 이 논문의 소리를 op55 라이브러리 패키지로 만들어 주세요."
+policy:
+  allow_implicit_invocation: false

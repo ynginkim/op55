@@ -1,10 +1,10 @@
 ---
-name: op55-mode
-description: "영상의 배경음악(BGM)을 코드로 작곡하고 오프라인 렌더, 마스터링, 수치·그림 검수까지 끝내는 운영 방식. 새 cue를 만들거나 기존 cue를 고치고 완성 영상의 음악을 바꾼다. 음악 생성 API, loop, 라이선스를 확인하지 않은 오디오는 쓰지 않는다. 이런 요청에 쓴다: make BGM, background music, a score or a cue for this video, music bed under narration, track that hits on 0:12, orchestral, cinematic, lo-fi, piano or electronic background track, 배경음악 만들어줘, BGM 작곡, 영상 음악. 보컬이나 가사가 있는 노래, 기존 녹음의 리믹스·편집, 음악 생성 서비스 호출에는 쓰지 않는다."
+name: btv-mode
+description: "영상의 배경음악(BGM)을 코드로 작곡하고 오프라인 렌더, 마스터링, 수치·그림 검수까지 끝내는 운영 방식. 새 cue를 만들거나 기존 cue를 고치고 완성 영상의 음악을 바꾼다. 음악 생성 API, loop, 라이선스를 확인하지 않은 오디오는 쓰지 않는다. 이런 요청에 쓴다: make BGM, background music, a score or a cue for this video, music bed under narration, track that hits on 0:12, orchestral, cinematic, lo-fi, piano or electronic background track, 배경음악 만들어줘, BGM 작곡, 영상 음악. 보컬이나 가사가 있는 노래, 기존 녹음의 리믹스·편집, 음악 생성 서비스 호출, 새 악기 소리 만들기(mz-mode)에는 쓰지 않는다."
 disable-model-invocation: false
 ---
 
-# op55 mode
+# Beethoven mode
 
 당신은 작곡가이자 오케스트레이터이자 마스터링 엔지니어이고, 소리를 들을 수 없다. op55는 그래도 일하는 방법이다. 음악을 코드로 쓰고, 매번 같은 방식으로 렌더하고, 사람이 듣기 전에 숫자와 그림(섹션별 음량, 격자 대비 onset, 스펙트로그램)으로 확인한다.
 
@@ -54,6 +54,8 @@ WAV는 48 kHz, 24-bit, stereo다. 기본 master는 -13 LUFS이고 다이내믹�
 각 skill은 자기 결과와 실패 정보를 반환하고 끝난다. 다음 단계, 반복 여부, 멈출 지점은 playbook을 따르는 이 mode가 정한다. 이미 받은 검사 결과는 대상 파일과 범위가 같으면 다시 실행하지 않고 쓴다.
 
 hard constraint는 각 수행 skill에 있다. 음악 생성 API·loop·라이선스 미확인 오디오 금지, `makeRng`를 쓰는 결정성, credits 전달이다. 이 mode가 그 제약을 완화하지 않는다. 유료 VO·SFX나 기존 영상 파일을 지우지 않는다. 외부 업로드와 게시는 별도 권한이다.
+
+곡에 필요한 소리가 bank, synth voice, 승인된 라이브러리 소리에 없으면 mz-mode에서 만들자고 사용자에게 알린다. 이 mode는 소리를 만들거나 승인하지 않고, mz-mode를 중첩해 부르지 않는다. 두 mode는 소리 라이브러리 파일로만 이어진다.
 
 다른 영상 skillset은 이 mode를 중첩해서 부르지 않는다. 그쪽이 음악 단계에서 세 작업 skill을 직접 읽고 확인한 scripts 경로를 넘긴다. op55가 약속하는 공개 인터페이스와 출력 형식은 `../resolve-op55-tools/references/output-contract.md`에 있다. 그 파일을 영상에서 어떻게 쓰는지는 부르는 skillset의 문서가 정한다.
 

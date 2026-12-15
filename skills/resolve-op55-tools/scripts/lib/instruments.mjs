@@ -361,11 +361,12 @@ export function renderFx(mx, e) {
 
 // ---------------- registry and default stem balance ----------------
 // ctx = { padCut } from the score's compose() result. Unknown instrument names are an error in render.mjs.
-export const INSTRUMENTS = {
+// Frozen so a score cannot register a renderer: library sounds reach a cue only through lib/sounds.mjs's approval gate.
+export const INSTRUMENTS = Object.freeze({
   pad: (mx, e, ctx) => renderPad(mx, e, ctx.padCut), bass: (mx, e) => renderBass(mx, e), kick: (mx, e) => renderKick(mx, e),
   tick: (mx, e) => renderTick(mx, e), pluck: (mx, e) => renderPluck(mx, e), arp: (mx, e) => renderArp(mx, e),
   glass: (mx, e) => renderGlass(mx, e), bell: (mx, e) => renderBell(mx, e), piano: (mx, e) => renderPiano(mx, e),
   fx: (mx, e) => renderFx(mx, e),
-};
+});
 // linear stem gains that balanced the approved pstack-harness bed; a score's `mix` export overrides any of them
-export const DEFAULT_MIX = { pad: 0.55, bass: 0.42, kick: 0.5, tick: 0.11, pluck: 0.15, arp: 0.075, glass: 0.045, bell: 0.075, piano: 0.17, fx: 1.0 };
+export const DEFAULT_MIX = Object.freeze({ pad: 0.55, bass: 0.42, kick: 0.5, tick: 0.11, pluck: 0.15, arp: 0.075, glass: 0.045, bell: 0.075, piano: 0.17, fx: 1.0 });

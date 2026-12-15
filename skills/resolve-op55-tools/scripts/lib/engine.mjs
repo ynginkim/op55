@@ -41,6 +41,10 @@ export function ccRamp(cc, t0, t1, v0, v1, { step = 0.02, curve = 'smooth' } = {
   return out;
 }
 
+// A part with `sound` is a library sound (lib/sounds.mjs); every other part is sampled and reaches sampler.mjs unchanged.
+const isSoundPart = p => p != null && typeof p === 'object' && 'sound' in p;
+const partsWhere = (ensemble, keep) => Object.fromEntries(Object.entries(ensemble || {}).filter(([, p]) => keep(p)));
+
 export function describe(mod, grid) {
   const at = x => (x.t != null ? x.t : grid.bar(x.bar ?? 0, x.beat ?? 0));
   return {
@@ -49,13 +53,20 @@ export function describe(mod, grid) {
     sections: (mod.sections || []).map(s => ({ ...s, t: Math.max(0, at(s)) })),
     accents: (mod.accents || []).map(a => ({ strength: 0.5, ...a, t: at(a) })),
     gaps: mod.gaps || [],
-    ensemble: Object.fromEntries(Object.entries(mod.ensemble || {}).map(([k, p]) => [k, { bank: p.bank || 'gm', preset: p.preset ?? null, drums: !!p.drums, kit: p.kit ?? null }])),
+    ensemble: Object.fromEntries(Object.entries(mod.ensemble || {}).map(([k, p]) => [k, isSoundPart(p) ? { sound: p.sound, preset: p.preset ?? null, recipe: p.recipe ?? null }
+      : { bank: p.bank || 'gm', preset: p.preset ?? null, drums: !!p.drums, kit: p.kit ?? null }])),
   };
 }
 
 export async function renderScore(mod, { stems = [], mute = new Set(), log = () => {} } = {}) {
   if (typeof mod.compose !== 'function') throw new Error('score must export compose(bgm)');
   if (!(mod.duration > 0)) throw new Error('score must export duration (seconds)');
+  // Sound parts pass the gate before compose() runs. Sampled parts are read after it, as before, so compose() may still add them.
+  const sound = partsWhere(mod.ensemble, isSoundPart), sounds = {};
+  if (Object.keys(sound).length) {
+    const { loadApproved } = await import('./sounds.mjs');
+    for (const [name, part] of Object.entries(sound)) sounds[name] = await loadApproved(name, part);
+  }
   setSeed(mod.seed ?? 'showreel');
   const grid = makeGrid(mod.grid);
   const out = await mod.compose(toolkit(grid));
@@ -75,14 +86,19 @@ export async function renderScore(mod, { stems = [], mute = new Set(), log = () 
   const mx = new Mixer(N, stems);
   const GAIN = { ...DEFAULT_MIX, ...(mod.mix || {}) };
   const ctx = { padCut: out.padCut || (() => 1200) };
-  const ensemble = mod.ensemble || {};
-  for (const k of Object.keys(ensemble)) if (INSTRUMENTS[k]) throw new Error(`ensemble.${k}: name clashes with the built-in synth voice "${k}"; rename the part`);
+  for (const k of Object.keys(mod.ensemble || {})) if (INSTRUMENTS[k]) throw new Error(`ensemble.${k}: name clashes with the built-in synth voice "${k}"; rename the part`);
+  const ensemble = partsWhere(mod.ensemble, p => !isSoundPart(p));
   const counts = {};
   for (const [name, list] of Object.entries(events)) {
-    const fn = INSTRUMENTS[name], part = ensemble[name];
-    if (!fn && !part) throw new Error(`unknown instrument "${name}" (synth voices: ${Object.keys(INSTRUMENTS).join(', ')}; sampled parts come from \`export const ensemble\`)`);
+    const fn = INSTRUMENTS[name], part = ensemble[name], snd = sounds[name];
+    if (!fn && !part && !snd) throw new Error(`unknown instrument "${name}" (synth voices: ${Object.keys(INSTRUMENTS).join(', ')}; sampled parts come from \`export const ensemble\`)`);
     counts[name] = list.length;
     if (mute.has(name)) continue;
+    if (snd) {
+      const r = snd.play(mx, list, (sound[name].gain ?? 1) * (GAIN[name] ?? 1));
+      log(`${name}: ${r.notes} notes (sound ${snd.sound}/${snd.preset})`);
+      continue;
+    }
     if (part) {
       const r = renderPart(mx, name, part, list, (part.gain ?? 1) * (GAIN[name] ?? 1));
       log(`${name}: ${r.notes} notes (${r.bank})`);
@@ -185,7 +201,7 @@ export async function renderScore(mod, { stems = [], mute = new Set(), log = () 
     boom: (events.fx || []).filter(e => e.type === 'boom').map(e => e.t),
   };
   return {
-    L, R, N, grid, counts, onsets, stems: stemOut, credits: creditsFor(ensemble),
+    L, R, N, grid, counts, onsets, stems: stemOut, credits: [...creditsFor(ensemble), ...Object.values(sounds).map(s => s.credit)],
     report: { target: { lufs: M.lufs, ceiling: M.ceiling }, integrated: I, limiterMaxGR: -lim, limiterOver1_5dB: grReport, glueMaxGR: glueGR,
       trims: segs.filter(s => s.k != null).map(s => ({ bar: s.k, target: s.target, measured: s.meas, trim: s.trim })), fadeOut: [fadeA, fadeB] },
   };

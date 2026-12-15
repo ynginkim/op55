@@ -2,7 +2,8 @@
   "schema_version": 1,
   "language": "ko",
   "entry_policy": {
-    "op55-mode": true
+    "btv-mode": true,
+    "mz-mode": true
   },
   "adapters": [
     {
@@ -10,13 +11,15 @@
       "consumers": [
         "op55-compose",
         "op55-render",
-        "op55-verify"
+        "op55-verify",
+        "op55-sound"
       ]
     }
   ],
   "portability": {
     "paths": [
       "skills/**/*.md",
+      "skills/**/agents/*.yaml",
       "README.md",
       "README.ko.md",
       "THIRD_PARTY.md",
@@ -26,9 +29,17 @@
       ".github/workflows/*.yml"
     ],
     "forbidden": [
-      "skills/op55/"
+      "skills/op55/",
+      "op55-mode"
     ],
-    "exceptions": {},
+    "exceptions": {
+      "README.md": [
+        "op55-mode"
+      ],
+      "README.ko.md": [
+        "op55-mode"
+      ]
+    },
     "transitions": {}
   },
   "migration": {

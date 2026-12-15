@@ -20,8 +20,8 @@ Claude 스킬 세트. 음악 생성 API도, 루프도, 스톡 음원도 쓰지 �
 **Opus 5.5 → Op. 55.**
 
 - **Op. 55**는 베토벤 교향곡 3번 E♭장조 「영웅」의 작품번호다.
-- 베토벤은 1802년 10월 하일리겐슈타트 유서를 썼다. 귀가 멀어 가고 있음을 털어놓고, 그래도 작곡을 계속하기로 다짐한 편지다.
-- 「영웅」은 그 몇 달 뒤인 1803~1804년에 쓴 곡이다. 청력을 잃어 가던 작곡가가 처음 내놓은 대작이다.
+- 베토벤은 1802년 10월 하일리겐슈타트 유서를 썼다. 귀가 멀어 가는 절망과, 그래도 작곡을 계속하겠다는 다짐을 동생들에게 쓴 편지다. 그는 이 편지를 보내지 않았고, 편지는 그가 죽은 뒤에 발견되었다.
+- 「영웅」은 1802년 늦가을부터 스케치해 1803~1804년에 완성한 곡이다. 청력이 나빠지던 시기에 완성한 교향곡이다.
 
 Claude는 아예 듣지 못한다. 그래서 op55는 베토벤이 점점 그래야 했던 방식으로 작곡한다. 음 하나하나가 어떻게 울릴지 정확히 알고, 적고, 소리 대신 종이를 확인한다.
 
@@ -29,16 +29,34 @@ Claude는 아예 듣지 못한다. 그래서 op55는 베토벤이 점점 그래�
 
 <p align="center"><img src="assets/art/maelzel.jpg" alt="붉은 박 격자 위의 보청 나팔과 메트로놈" width="82%"></p>
 
-베토벤의 책상에서 두 가지가 더 코드로 들어왔다. 둘 다 요한 네포무크 멜첼이 만든 물건이다.
+베토벤의 책상에서 두 가지가 더 코드로 들어왔다. 둘 다 요한 네포무크 멜첼의 이름이 붙은 물건이다.
 
 - **메트로놈.**
-  - 멜첼은 1815년에 메트로놈 특허를 냈다. 베토벤은 메트로놈 표기를 처음 출판한 작곡가 가운데 하나다(1817년).
+  - 멜첼은 1815년에 메트로놈 특허를 냈다. 장치는 빙켈(Dietrich Nikolaus Winkel)이 만들었고, 멜첼은 분당 박 눈금을 더했다. 베토벤은 메트로놈 표기를 처음 출판한 작곡가 가운데 하나다(1817년).
   - 「영웅」 1악장에 그가 적은 표기는 *점2분음표 = 60*이다. 3/4박자 한 마디가 1초다.
   - op55의 박 격자는 샘플 단위로 정확하다. 「영웅」 데모는 베토벤 자신의 템포로 55마디이고, 그래서 정확히 55초다.
 - **보청 나팔.**
   - 멜첼은 베토벤의 보청 나팔도 만들었다. op55의 보청 나팔은 `verify.py`다.
   - 음량과 트루 피크를 재고, 모든 히트의 시작이 격자에 맞는지 재고, 섹션 음량이 계획한 에너지를 따르는지 본다.
   - 파형과 스펙트로그램도 그린다. Claude는 이 그림을 이미지로 읽는다.
+
+## 두 mode: 베토벤과 멜첼
+
+op55에는 두 사람 몫의 mode가 있다. `btv-mode`(Beethoven)는 cue를 작곡하고, `mz-mode`(Mälzel)는 cue가 쓸 악기를 만든다. `mz-mode`는 베타다. 소리 라이브러리 형식과 명령은 릴리스 노트가 베타 종료를 알리기 전까지 어느 릴리스에서든 바뀔 수 있다.
+
+멜첼은 베토벤이 쓰거나 곡을 써 준 기계를 만들었다. 보청 나팔이 그렇고, 기계 오케스트라 Panharmonicon도 그렇다. 베토벤은 멜첼의 제안으로 그 기계를 위한 「웰링턴의 승리」(Op. 91)를 쓰기 시작했다. 멜첼은 남이 만든 것에 자기 이름을 붙이기도 했다. 빙켈(Winkel)의 메트로놈으로 특허를 냈고, Op. 91이 자기 것이라고 주장하다 베토벤에게 소송을 당했고, 안에 사람이 숨어 체스를 두는 기계 '터크'를 들고 순회했다.
+
+`mz-mode`는 쓸모 있는 절반만 이어받는다. 논문을 근거로 악기를 만들고 모든 숫자의 출처를 적는다. 출처가 말한 성질은 재고, 출처가 비워 둔 것은 사용자에게 들어 보라고 청한다. 소리를 승인하는 사람은 드러나 있고, 사용자가 승인한 소리만 cue에 쓸 수 있다. 소리는 이 저장소가 아니라 사용자의 라이브러리(`$OP55_SOUNDS`, 기본은 홈 폴더의 `.op55/sounds`)에 있다.
+
+첫 악기는 Roland JP-8000 Super Saw다. Adam Szabo의 2010년 학위논문으로 만들고, 2025년에 원래 펌웨어를 읽은 결과와 대조했다. 논문은 오실레이터 일곱 개의 오프셋, detune과 mix 곡선, 합 뒤의 하이패스를 정해 두었다. `verify.py --sound`가 렌더한 probe에서 이것들을 잰다.
+
+```
+[claim] ✓ seven-partials-at-max: partials h1 x 7: cents -201.79 -112.44 -34.13 +0.00 +34.13 +104.41 +176.69 (stated -201.79 -112.44 -34.13 +0 +34.13 +104.41 +176.69, tol 1)
+[claim] ✓ side-vs-centre-mix-63: ... side vs centre -3.21 dB (stated -3.17, tol 1)
+[sound] 8/8 claims pass
+```
+
+하이패스의 차수와 컷오프, 앨리어싱 처리(하드웨어는 88.2 kHz로 돈다), 스테레오 폭은 어느 출처에도 없다. 그래서 오디션은 이 셋을 선택지로 내놓는다. 음량을 맞춘 클립 여덟 개, 약 80초를 듣고 클립마다 승인, 수정, 거절을 말로 정한다.
 
 ## 왜 지금인가
 
@@ -75,17 +93,17 @@ https://github.com/user-attachments/assets/cb2ac109-c193-44be-9398-9627b86ca8a6
 npx skills@1.7.4 add ynginkim/op55        # Claude Code를 고른다(또는 -a claude-code, 모든 프로젝트에 쓰려면 -g)
 ```
 
-스킬 여덟 개가 한 벌로 설치된다. 입구인 [`op55-mode`](skills/op55-mode/SKILL.md), 작업 스킬 넷, 판단 원칙 셋이다. 서로 형제 폴더로 읽고 렌더 스크립트는 그중 하나(`resolve-op55-tools`)에 들어 있으니 함께 둔다.
+스킬 열한 개가 한 벌로 설치된다. 입구 둘(음악은 [`btv-mode`](skills/btv-mode/SKILL.md), 악기는 [`mz-mode`](skills/mz-mode/SKILL.md), 베타), 작업 스킬 다섯, 판단 원칙 넷이다. 서로 형제 폴더로 읽고 렌더 스크립트는 그중 하나(`resolve-op55-tools`)에 들어 있으니 함께 둔다.
 
 그리고 이렇게 부탁한다.
 
 > 이 제품 영상에 60초짜리 배경음악 만들어줘. 따뜻하게, 피아노랑 현악기로. 0:12와 0:48에 히트, 나레이션은 0:05~0:40.
 
-이런 요청이면 `op55-mode`가 알아서 시작된다. 이름으로 부르려면 Claude Code에서 `/op55-mode`, Codex에서 `$op55-mode`를 쓴다. 나머지 일곱 개는 mode나 다른 스킬 세트가 부르며 혼자 부르지 않는다.
+이런 요청이면 `btv-mode`가 알아서 시작된다. 이름으로 부르려면 Claude Code에서 `/btv-mode`, Codex에서 `$btv-mode`를 쓴다. 악기를 만들려면 "Szabo 논문으로 JP-8000 Super Saw 만들어줘"처럼 부탁하거나 `/mz-mode`를 쓴다. 나머지 아홉 개는 mode나 다른 스킬 세트가 부르며 혼자 부르지 않는다.
 
 처음 쓸 때 Claude가 `resolve-op55-tools`의 `setup.mjs`를 돌려 사운드폰트 뱅크(88MB)를 `~/.cache/op55/banks`에 받는다. 필요한 것은 Node 18 이상, Python 3과 numpy, ffmpeg다(선택 기능인 미리보기 영상에는 Pillow도 필요하다).
 
-**예전 단일 `op55` 스킬에서 옮겨 올 때.** 입구 이름이 `/op55`에서 `/op55-mode`로 바뀌었다. `add` 명령을 다시 실행해 새 세트를 받은 뒤, 예전 사본이 새 스킬을 가리지 않도록 지운다. 프로젝트에 설치했으면 `npx skills@1.7.4 remove op55`, 전역에 설치했으면 `npx skills@1.7.4 remove -g op55`다. 악보와 뱅크 캐시는 그대로 남는다.
+**예전 버전에서 옮겨 올 때.** 입구 이름은 0.1에서 `/op55`, 0.2에서 `/op55-mode`였고 지금은 `/btv-mode`(Beethoven의 줄임)다. `add` 명령을 다시 실행해 새 세트를 받은 뒤, 예전 사본이 새 스킬을 가리지 않도록 지운다. 0.2에서 왔으면 `npx skills@1.7.4 remove op55-mode`, 0.1에서 왔으면 `npx skills@1.7.4 remove op55`이고, 전역에 설치했으면 `-g`를 붙인다. 직접 쓴 파일(프로젝트의 CLAUDE.md나 AGENTS.md, 스크립트, 다른 스킬 세트)이 `/op55-mode`나 `$op55-mode`를 부르면 새 이름으로 바꾼다. 악보와 뱅크 캐시는 그대로 남는다.
 
 ## 동작 방식
 
@@ -160,7 +178,7 @@ export function compose({ bar, BEAT, ccRamp }) {
 
 ## 다른 스킬 세트에서 쓰기
 
-- 영상 스킬 세트는 op55를 음악 단계로 쓸 수 있다. `op55-mode`를 부르지 않고 `op55-compose`, `op55-render`, `op55-verify`를 직접 읽고, 확인한 scripts 폴더를 넘긴다.
+- 영상 스킬 세트는 op55를 음악 단계로 쓸 수 있다. `btv-mode`를 부르지 않고 `op55-compose`, `op55-render`, `op55-verify`를 직접 읽고, 확인한 scripts 폴더를 넘긴다.
 - op55가 약속하는 것(스킬 이름, 도구 경로, 명령 인자, 출력 파일, 버전)과 각 파일의 형식은 [`output-contract.md`](skills/resolve-op55-tools/references/output-contract.md)에 있다.
 - 설치된 버전은 `node <scripts>/render.mjs --version`으로 확인한다.
 
@@ -168,7 +186,7 @@ export function compose({ bar, BEAT, ccRamp }) {
 
 ```
 skills/
-  op55-mode/                  입구: 절차를 골라 납품까지 진행
+  btv-mode/                   첫 번째 입구: 절차를 골라 cue를 납품까지 진행
     playbooks/                create-cue(새 BGM), revise-cue(피드백, 나레이션 빈틈, 완성 영상의 음악 교체)
   op55-compose/               큐 시트, 격자, score.mjs. references/에 악보 API, 영상용 편곡
   op55-render/                WAV·분석·메타 렌더, 요청할 때만 미리보기 영상(references/preview.md)
@@ -179,10 +197,14 @@ skills/
       preview.py              요청할 때만: 음악과 함께 재생되는 스펙트로그램 영상
       setup.mjs   banks.mjs   뱅크 받기(SHA-256 확인), 프리셋 찾기
       lib/                    dsp, 격자, 합성 악기, 샘플러, 엔진, 분석
-      examples/               starter(합성), eroica(샘플 + 합성), pstack-harness(300초, 합성)
+      sounds.mjs              소리 라이브러리: 목록, 새 소리, 오디션, 판정
+      examples/               starter(합성), eroica(샘플 + 합성), pstack-harness(300초, 합성), sounds/supersaw
       vendor/                 spessasynth_core 4.3.22 번들(Apache-2.0)
     assets/fonts/             미리보기용 Instrument Serif, JetBrains Mono(OFL)
-  principle-*/                대사 먼저, 격자 고정, 영상에 맞춘 편곡
+  mz-mode/                    두 번째 입구: 출처로 악기를 만들고 사용자의 승인을 받는다
+    playbooks/                build-sound, revise-sound
+  op55-sound/                 출처, sound.json과 voice.mjs, 오디션과 판정. references/에 패키지 형식, 출처 목록
+  principle-*/                대사 먼저, 격자 고정, 영상에 맞춘 편곡, 출처가 말한 것은 재고 비운 것은 듣는다
 tools/                        regress.sh(대조), regress.sha256(승인 해시), art/(README 그림: 프롬프트, 합성기, 데모 영상)
 scripts/                      스킬 세트 구조 검사(check.py, selftest.py, install_smoke.py). 설치되지 않는다
 DESIGN.md                     이렇게 나눈 이유와 검증 기록

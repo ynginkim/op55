@@ -3,3 +3,5 @@
 node_modules/
 assets/art/.logs/
 assets/art/*.png
+__pycache__/
+*.pyc

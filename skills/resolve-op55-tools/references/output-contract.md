@@ -10,17 +10,18 @@ op55 promises the items below. Anything else can change in any release: the fold
 
 | Item | What is promised |
 | --- | --- |
-| Skill names | `op55-mode` for direct use. `op55-compose`, `op55-render`, `op55-verify` and `resolve-op55-tools`, which another skillset reads directly |
-| Tools | `resolve-op55-tools/scripts/` holds `render.mjs`, `verify.py`, `setup.mjs` and `preview.py`. When the folder is passed as an environment variable, the name is `OP55_SCRIPTS` |
+| Skill names | `btv-mode` and `mz-mode` (beta) for direct use. `op55-compose`, `op55-render`, `op55-verify` and `resolve-op55-tools`, which another skillset reads directly. `op55-sound` is read by mz-mode |
+| Tools | `resolve-op55-tools/scripts/` holds `render.mjs`, `verify.py` (including `--sound`), `setup.mjs`, `preview.py` and `sounds.mjs`. When the folder is passed as an environment variable, the name is `OP55_SCRIPTS` |
+| Sound library (beta) | `OP55_SOUNDS` (default: the .op55/sounds folder in the home directory), `sound.json` schema 1, voice API 1, `verdicts.jsonl` line v1, the `ensemble` sound part `{ sound, preset, recipe, pan?, gain?, sends? }`, as described in the op55-sound skill's package reference |
 | Command-line flags | The flags shown by `render.mjs --help` and `verify.py --help` |
 | Output files | The table under "Files" below |
 | Version | `metadata.version` in `resolve-op55-tools/SKILL.md`. `node "$S/render.mjs" --version` prints it as `op55 <version>` |
 
-A change to any of these is a breaking change. Before 1.0 it raises the minor version (0.2 to 0.3), and CHANGELOG describes the migration. A caller records the version it used. Whether a newer op55 still works is decided by the acceptance check at the end of this file, not by the number alone.
+Beta items are the exception: `mz-mode`, `op55-sound`, `sounds.mjs`, `verify.py --sound` and the sound library row can change in any release until a release note says they left beta. Another skillset should not depend on them yet. A change to any other item is a breaking change. Before 1.0 it raises the minor version (0.2 to 0.3), and CHANGELOG describes the migration. A caller records the version it used. Whether a newer op55 still works is decided by the acceptance check at the end of this file, not by the number alone.
 
 ## Calling op55 from another skillset
 
-- Read `op55-compose`, `op55-render` and `op55-verify` directly. Do not run `op55-mode` inside another mode.
+- Read `op55-compose`, `op55-render` and `op55-verify` directly. Do not run `btv-mode` inside another mode.
 - Pass the confirmed absolute `S`, and do not search for the scripts on your own: an old copy elsewhere renders with a different engine.
 - Render inside the project, so the paths written into `analysis.json` stay relative.
 - op55 does not measure voice over music. The video's mix stage measures it on every narration line.
@@ -34,7 +35,8 @@ A change to any of these is a breaking change. Before 1.0 it raises the minor ve
 | `<wav stem>.meta.json` (for `music.wav`, `music.meta.json`) | `grid` (`bpm`, `beat`, `t0`, `beatsPerBar`, `firstDownbeat`), sections, accents, `gaps`, onsets, the master report, `credits` |
 
 - `analysis.file` is relative to the folder of the nearest `project.json` above the WAV. Without one it is relative to the working directory when the WAV is inside it, and absolute otherwise.
-- `credits[].credit` is the line to put in the video's credits when a sampled bank requires attribution. render.mjs also prints it as `credit required: ...`.
+- `credits[].credit` is the line to put in the video's credits when a sampled bank or a library sound requires attribution. render.mjs also prints it as `credit required: ...`.
+- A library sound part adds a credits entry `{ part, sound, preset, recipe, render, approvedAt, title, license, credit, sources, constants }`, so the meta records which approved sound rendered the cue and where each of its numbers came from.
 - Use `music.meta.json` first when you need the grid back. `analysis.json` has no meter.
 
 ## What a video gives back

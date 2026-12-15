@@ -15,9 +15,17 @@ report) and prints:
   --waveform-png  one panel per accent: waveform, beats (grey), downbeats (blue), accent (red), measured attack (green)
   --spec      spectrogram PNGs (20 s from each listed second)
 Outputs go to --out-dir (default: <wav dir>/verify). Needs ffmpeg and numpy only.
+
+  python3 verify.py --sound <library>/<id>/auditions/<digest>
+
+measures a sound audition written by sounds.mjs (numpy only): each claim's probe against the number its source states, and
+each clip's fitness for BGM (speech-band share, L/R correlation, crest factor, loudness spread across the phrase's thirds).
+Prints one line per claim and per clip and writes checks.json into the audition folder, once.
 """
 import argparse
+import hashlib
 import json
+import os
 import re
 import struct
 import subprocess
@@ -324,16 +332,207 @@ def spectrograms(wav, times, out):
             print(f"[spec] {x:g} s: skipped (the cue is shorter; no file written)")
 
 
+# ---------------------------------------------------------------- sound auditions (--sound)
+SOUND_VERIFY_VERSION = 2
+SEARCH_CENTS = 250
+# A partial is a local maximum at least one Blackman-Harris main lobe (8 bins of the unpadded probe) from every stronger one,
+# and less than 60 dB under the strongest in the search range. Below that sit the window's sidelobes (-92 dB) and the leakage
+# of the voice's own envelope (-82 dB for fixture-sine's 0.2 s release); a component that far under a neighbour is masked.
+BH_LOBE_BINS = 8
+PARTIAL_FLOOR_DB = -60
+# BS.1770 K-weighting at 48 kHz, the same two biquads as lib/dsp.mjs (b0, b1, b2, a1, a2)
+KWEIGHT = [(1.53512485958697, -2.69169618940638, 1.19839281085285, -1.69065929318241, 0.73248077421585),
+           (1.0, -2.0, 1.0, -1.99004745483398, 0.99007225036621)]
+
+
+def read_wav24(path):
+    b = Path(path).read_bytes()
+    pos, ch, data = 12, None, None
+    while pos + 8 <= len(b):
+        cid, size = b[pos:pos + 4], struct.unpack("<I", b[pos + 4:pos + 8])[0]
+        if cid == b"fmt ":
+            ch, bits = struct.unpack("<H", b[pos + 10:pos + 12])[0], struct.unpack("<H", b[pos + 22:pos + 24])[0]
+            if bits != 24:
+                raise SystemExit(f"! {path}: {bits}-bit WAV, expected 24-bit")
+        elif cid == b"data":
+            data = b[pos + 8:pos + 8 + size]
+        pos += 8 + size + (size & 1)
+    u = np.frombuffer(data, np.uint8).reshape(-1, 3).astype(np.int32)
+    v = u[:, 0] | (u[:, 1] << 8) | (u[:, 2] << 16)
+    v = np.where(v >= 1 << 23, v - (1 << 24), v)
+    return (v / 8388607.0).reshape(-1, ch)
+
+
+def blackman_harris(n):
+    x = 2 * np.pi * np.arange(n) / (n - 1)
+    return 0.35875 - 0.48829 * np.cos(x) + 0.14128 * np.cos(2 * x) - 0.01168 * np.cos(3 * x)
+
+
+def spectrum(mono, sr, pad=4):
+    n = 1 << int(np.ceil(np.log2(len(mono) * pad)))
+    X = np.abs(np.fft.rfft(mono * blackman_harris(len(mono)), n))
+    return X, sr / n
+
+
+def one_sided(P, n):
+    """Squared magnitudes of an n-point rfft as power: every bin but DC and Nyquist also stands for its negative frequency."""
+    P[1:(n + 1) // 2] *= 2
+    return P
+
+
+def signed2(x):
+    return f"{round(x, 2) + 0.0:+.2f}"
+
+
+def claim_partials(mono, f0, c, sr):
+    X, df = spectrum(mono, sr)
+    h = c["harmonic"] * f0
+    i0 = max(1, int(np.ceil(h * 2 ** (-SEARCH_CENTS / 1200) / df)))
+    i1 = min(len(X) - 2, int(np.floor(h * 2 ** (SEARCH_CENTS / 1200) / df)))
+    seg = X[i0 - 1:i1 + 2]
+    loc = np.where((seg[1:-1] > seg[:-2]) & (seg[1:-1] >= seg[2:]))[0] + i0
+    lobe = BH_LOBE_BINS * sr / len(mono)
+    top = []
+    for i in loc[np.argsort(X[loc])[::-1]]:
+        if len(top) == c["count"] or (top and 20 * np.log10(X[i] / X[top[0]]) <= PARTIAL_FLOOR_DB):
+            break
+        if all(abs(i - j) * df >= lobe for j in top):
+            top.append(i)
+    peaks = []
+    for i in top:
+        a, b_, g = (20 * np.log10(X[j] + 1e-30) for j in (i - 1, i, i + 1))
+        d = a - 2 * b_ + g
+        p = 0.5 * (a - g) / d if d != 0 else 0.0
+        peaks.append((1200 * np.log2((i + p) * df / h), b_ - 0.25 * (a - g) * p))
+    peaks.sort()
+    cents = [float(x) for x, _ in peaks]
+    tol, exp = c["tol"], c["expect"]
+    want = exp["cents"] if "cents" in exp else exp["outerCents"]
+    hz = sorted(h * 2 ** (x / 1200) for x in want)
+    gap = (min(np.diff(hz)) if "cents" in exp else (hz[-1] - hz[0]) / (c["count"] - 1)) if c["count"] > 1 else np.inf
+    got = cents if "cents" in exp else (cents[:1] + cents[-1:] if cents else [])
+    ok = gap >= lobe and len(cents) == c["count"] and len(got) == len(want) and all(abs(g - w) <= tol["cents"] for g, w in zip(got, want))
+    measured = {"cents": cents}
+    if gap < lobe:
+        measured["unresolvable"] = {"statedGapHz": float(gap), "resolvesHz": float(lobe)}
+    if c.get("levelsDb"):
+        centre = min(range(len(peaks)), key=lambda k: abs(peaks[k][0])) if peaks else None
+        side = [float(lv - peaks[centre][1]) for k, (_, lv) in enumerate(peaks) if k != centre] if peaks else []
+        measured["sideVsCentreDb"] = side
+        ok = ok and all(abs(x - c["levelsDb"]["sideVsCentre"]) <= tol["db"] for x in side)
+    expected = {**exp, **({"levelsDb": c["levelsDb"]} if c.get("levelsDb") else {})}
+    text = f"partials h{c['harmonic']} x {c['count']}: cents {' '.join(signed2(x) for x in cents) or 'none found'} (stated {' '.join(f'{x:+g}' for x in want)}, tol {tol['cents']})"
+    if "sideVsCentreDb" in measured:
+        text += f", side vs centre {' '.join(signed2(x) for x in measured['sideVsCentreDb'])} dB (stated {c['levelsDb']['sideVsCentre']:+g}, tol {tol['db']})"
+    if gap < lobe:
+        text += f"; unresolvable: stated peaks {gap:.2f} Hz apart, but a {len(mono) / sr:.2f} s probe separates peaks {lobe:.2f} Hz apart; lengthen probe.dur"
+    return ok, measured, expected, tol, text
+
+
+def claim_band(mono, f0, c, sr):
+    X, df = spectrum(mono, sr)
+    P = one_sided(X ** 2, 2 * (len(X) - 1))
+    f = np.arange(len(P)) * df
+    sel = (f >= c["lo"] * f0) & (f <= c["hi"] * f0)
+    lv = float(10 * np.log10(P[sel].sum() / P.sum() + 1e-30))
+    bound = ("maxDb", c["maxDb"]) if "maxDb" in c else ("minDb", c["minDb"])
+    ok = lv <= bound[1] if bound[0] == "maxDb" else lv >= bound[1]
+    text = f"band {c['lo']:g}-{c['hi']:g} f0: {lv:+.1f} dB of total power ({'max' if bound[0] == 'maxDb' else 'min'} {bound[1]:+g})"
+    return ok, {"db": lv}, {bound[0]: bound[1], "lo": c["lo"], "hi": c["hi"]}, None, text
+
+
+CLAIMS = {"partials": claim_partials, "band": claim_band}
+
+
+def kweighted(x, sr):
+    n = len(x)
+    w = 2 * np.pi * np.fft.rfftfreq(n, 1 / sr) / sr
+    z = np.exp(-1j * w)
+    H = np.ones_like(z)
+    for b0, b1, b2, a1, a2 in KWEIGHT:
+        H *= (b0 + b1 * z + b2 * z * z) / (1 + a1 * z + a2 * z * z)
+    return np.fft.irfft(np.fft.rfft(x) * np.abs(H), n)
+
+
+def fitness(x, segments, sr):
+    L, R = x[:, 0], x[:, 1]
+    P = one_sided(np.abs(np.fft.rfft(L)) ** 2 + np.abs(np.fft.rfft(R)) ** 2, len(L))
+    f = np.fft.rfftfreq(len(L), 1 / sr)
+    corr = float((L * R).sum() / np.sqrt((L * L).sum() * (R * R).sum() + 1e-30))
+    rms = np.sqrt((x * x).mean())
+    kL, kR = kweighted(L, sr), kweighted(R, sr)
+    seg = {}
+    for name, (a, b) in segments.items():
+        i, j = int(a * sr), min(len(L), int(b * sr))
+        seg[name] = -0.691 + 10 * np.log10((kL[i:j] ** 2).mean() + (kR[i:j] ** 2).mean() + 1e-20)
+    return {"speech": round(float(P[(f >= 300) & (f <= 4000)].sum() / P.sum()), 4), "corr": round(corr, 4),
+            "crestDb": round(float(20 * np.log10(np.abs(x).max() / rms)), 2),
+            "spreadLu": round(float(max(seg.values()) - min(seg.values())), 2), "segmentsLufs": {k: round(float(v), 2) for k, v in seg.items()}}
+
+
+def sound_main(adir):
+    adir = Path(adir).resolve()
+    if not (adir / "manifest.json").exists():
+        raise SystemExit(f"! {adir}: no manifest.json (pass the folder that sounds.mjs audition printed)")
+    man = json.loads((adir / "manifest.json").read_text())
+    spec = json.loads((adir.parent.parent / "sound.json").read_text())
+    if spec.get("claims") != man["claims"]:
+        raise SystemExit(f"! {man['sound']}/sound.json claims changed since audition {man['digest']}; run sounds.mjs audition again and measure the new folder")
+    for f in man["clips"] + man["probes"]:
+        if hashlib.sha256((adir / f["file"]).read_bytes()).hexdigest() != f["sha256"]:
+            raise SystemExit(f"! {adir / f['file']} differs from its manifest entry; an audition folder is never rewritten, so audition again")
+    sr = man["rate"]
+    print(f"[sound] {man['sound']} audition {man['digest']}: {len(man['clips'])} clips, {len(man['claims'])} claims")
+    claims = []
+    for c in man["claims"]:
+        p = next(q for q in man["probes"] if q["claim"] == c["id"])
+        mono = np.fromfile(adir / p["file"], "<f4").reshape(-1, 2).astype(np.float64).mean(1)
+        if not np.any(mono):
+            why = "the probe's left and right channels cancel in the mono sum that claims measure"
+            claims.append({"id": c["id"], "source": c["source"], "pass": False, "measured": None, "why": why})
+            print(f"[claim] ✗ {c['id']}: not measured: {why}  ({c['source']})")
+            continue
+        ok, measured, expected, tol, text = CLAIMS[c["kind"]](mono, p["f0"], c, sr)
+        claims.append({"id": c["id"], "source": c["source"], "pass": bool(ok), "measured": measured, "expected": expected, "tol": tol})
+        print(f"[claim] {'✓' if ok else '✗'} {c['id']}: {text}  ({c['source']})")
+    fit = {}
+    for clip in man["clips"]:
+        fi = fitness(read_wav24(adir / clip["file"]), man["proof"]["segments"], sr)
+        fit[str(clip["n"])] = fi
+        print(f"[fitness] clip {clip['n']} ({clip['preset']}): speech-band share {fi['speech'] * 100:.0f}% · L/R corr {fi['corr']:.2f} · crest {fi['crestDb']:.1f} dB · "
+              f"spread {fi['spreadLu']:.1f} LU (low {fi['segmentsLufs']['low']:.1f}, mid {fi['segmentsLufs']['mid']:.1f}, high {fi['segmentsLufs']['high']:.1f} LUFS)")
+    out = {"claims": claims, "fitness": fit, "verifyVersion": SOUND_VERIFY_VERSION}
+    dest = adir / "checks.json"
+    if dest.exists():
+        if json.loads(dest.read_text()) != out:
+            raise SystemExit(f"! {dest} exists with other results; an audition folder is never rewritten, so audition again")
+        print(f"[sound] {dest} already holds these results")
+        return
+    tmp = adir / f".checks-{os.getpid()}.json"
+    tmp.write_text(json.dumps(out, indent=1, ensure_ascii=False, allow_nan=False) + "\n")
+    try:
+        os.link(tmp, dest)
+    finally:
+        tmp.unlink()
+    passed = sum(c["pass"] for c in claims)
+    print(f"[sound] {passed}/{len(claims)} claims pass · wrote {dest}")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("wav")
+    ap.add_argument("wav", nargs="?")
     ap.add_argument("--analysis")
     ap.add_argument("--meta")
     ap.add_argument("--out-dir")
     ap.add_argument("--bars", help="per-bar loudness table for bars A-B (default: around the strongest accent)")
     ap.add_argument("--waveform-png", nargs="?", const="", help="PNG of every accent with the grid marked (default name in --out-dir)")
     ap.add_argument("--spec", help="comma-separated start seconds for 20-s spectrograms")
+    ap.add_argument("--sound", metavar="AUDITION_DIR", help="measure a sound audition folder written by sounds.mjs audition")
     a = ap.parse_args()
+    if a.sound:
+        return sound_main(a.sound)
+    if not a.wav:
+        ap.error("give a rendered WAV, or --sound <audition dir>")
     wav = Path(a.wav).resolve()
     out = Path(a.out_dir).resolve() if a.out_dir else wav.parent / "verify"
     out.mkdir(parents=True, exist_ok=True)

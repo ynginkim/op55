@@ -4,7 +4,7 @@ Status: implemented. 구조·설치·회귀·동작 검증은 아래에 따로 �
 
 ## 목표와 범위
 
-영상 BGM을 코드로 작곡하고 렌더·마스터링·검수까지 끝내는 기존 기능을 그대로 두고, 흐름(playbook), 수행(skill), 판단(principle), 이를 운용하는 mode로 나눈다. 공개 설치 명령 `npx skills add ynginkim/op55`는 바뀌지 않으며 여덟 skill이 한 벌로 설치된다.
+영상 BGM을 코드로 작곡하고 렌더·마스터링·검수까지 끝내는 기존 기능을 그대로 두고, 흐름(playbook), 수행(skill), 판단(principle), 이를 운용하는 mode로 나눈다. 공개 설치 명령 `npx skills add ynginkim/op55`는 바뀌지 않으며 여덟 skill이 한 벌로 설치된다(2026-11-12 mz-mode를 더한 뒤로는 열한 skill).
 
 바꾸지 않은 것: 렌더 엔진(scripts/lib, scripts/vendor, DSP)의 바이트, score module API, 세 예제와 승인 hash(tools/regress.sha256), verify.py와 preview.py의 동작과 출력 형식. 파일은 위치만 옮겼다. 그 뒤 2026-10-25에 verify.py의 `--mix`를 뺐다(아래 "공개 인터페이스와 소비자").
 
@@ -17,7 +17,7 @@ Status: implemented. 구조·설치·회귀·동작 검증은 아래에 따로 �
 | 기존 기능 보존 | 원본 SKILL.md 줄별 대응표, 옮긴 파일의 SHA-256 대조 | 기능을 근거 없이 지우지 않음. 옮긴 scripts·assets·references의 바이트가 원본과 같음(문서 경로 수정 세 곳 제외) |
 | 같은 소리 | `tools/regress.sh` | 세 예제 WAV가 승인 hash와 바이트까지 같음(Node 22, macOS arm64) |
 | 구조 | `python3 scripts/check.py .`, `python3 scripts/selftest.py` | 오류 0. 오류 주입이 실패로 잡힘 |
-| 설치 | 빈 Git 프로젝트에 이 저장소 경로로 `npx skills add <path> -a claude-code -a codex -y` | 여덟 skill만 설치되고 형제 참조가 열림 |
+| 설치 | 빈 Git 프로젝트에 이 저장소 경로로 `npx skills add <path> -a claude-code -a codex -y` | 여덟 skill만 설치되고 형제 참조가 열림(2026-11-12부터 열한 skill) |
 | 동작 | 합성·sampled·odd meter 예제 렌더, verify.py 출력과 PNG 판독, preview `--check` | 각 필수 항목을 통과·미달·미측정·N/A로 판정. exit 0만으로 통과라 쓰지 않음 |
 | 사람 판정 | 사람이 직접 청취 | 이 저장소의 검증으로 대신하지 않음 |
 
@@ -25,7 +25,7 @@ Status: implemented. 구조·설치·회귀·동작 검증은 아래에 따로 �
 
 | 역할 | 요소 | 원본 출처 | 남긴 이유 |
 | --- | --- | --- | --- |
-| mode | `op55-mode` | SKILL.md:1-8, 23-32, 49 | 요청을 보고 playbook을 고르고, skill이 돌려준 결과로 다음 단계를 정한다. 유일한 자연어 진입점 |
+| mode | `btv-mode` | SKILL.md:1-8, 23-32, 49 | 요청을 보고 playbook을 고르고, skill이 돌려준 결과로 다음 단계를 정한다. 유일한 자연어 진입점 |
 | playbook | `create-cue` | SKILL.md:34-49 | 새 cue는 그래프 전체를 지난다. 시작 파일이 브리프다 |
 | playbook | `revise-cue` | references/showreel.md:24-30, verify.md:27-43 | 기존 score·meta·영상 소비값에서 시작하고 재사용 범위를 먼저 정한다. 시작 파일과 무효화 범위가 create-cue와 다르다 |
 | skill | `resolve-op55-tools` | SKILL.md:10-21, scripts/, assets/, lib/banks.mjs | 경로·도구·bank·명령·비용·라이선스의 한 곳. scripts와 fonts를 원래 상대 배치로 한 벌 둔다 |
@@ -62,30 +62,41 @@ op55는 누가 자기를 쓰는지 모르는 공개 skillset이다. 약속하는
 | 기본 seed 문자열 `'showreel'`과 lib 주석은 그대로 둔다 | seed를 바꾸면 모든 렌더의 바이트가 달라져 승인 hash와 청취를 다시 해야 한다. lib 파일은 엔진 바이트를 건드리지 않으려고 주석도 그대로 둔다 |
 | README에서 showreel은 크레딧의 출처 설명에만 둔다 | op55가 시작된 계기라서 원본 저장소를 링크한다 |
 
+### 입구 이름 변경(2026-11-12)
+
+입구 skill `op55-mode`를 `btv-mode`로 바꿨다. 소리 재료를 찾고 만드는 두 번째 mode `mz-mode`를 더할 예정이어서, 두 mode를 하는 일로 구분되는 이름으로 나눴다. 베토벤 쪽은 작곡을, 멜첼 쪽은 악기를 맡는다. README의 베토벤 이야기에서 따왔고, 이름은 사용자가 골랐다. 치기 쉽게 줄인 이름이다(btv는 Beethoven, mz는 Mälzel). Claude Code와 Codex 모두 skill 별칭을 지원하지 않아(2026-11-12 두 공식 문서 확인) 긴 이름을 별칭으로 두지 않고 이름 자체를 줄였다.
+
+| 결정 | 이유 |
+| --- | --- |
+| 폴더, frontmatter `name`, `agents/openai.yaml`, output-contract, skillset.json의 진입 정책을 바꿨다 | 공개 인터페이스의 skill 이름이다. 0.x에서는 MINOR를 올리는 breaking change다(RELEASING.md) |
+| `op55-mode`를 `portability.forbidden`에 넣고 `agents/*.yaml`을 검사 범위에 더했다 | `scripts/check.py`가 검사하는 파일(skills, README, THIRD_PARTY.md, CONTRIBUTING.md, tools, workflows)에 옛 이름이 남으면 실패한다. 예외는 이전 이름을 안내하는 README 두 개다. DESIGN.md와 CHANGELOG.md는 검사 범위 밖이라 기록을 그대로 둘 수 있다 |
+| 이 문서의 과거 결정·검증 기록과 CHANGELOG 0.2.0은 옛 이름 그대로 둔다 | 그때 실제로 쓴 이름이다. 기록을 고쳐 쓰면 무엇을 시험했는지가 틀려진다 |
+| playbook, 작업 skill, principle, 엔진은 바꾸지 않았다 | 이름만 바꾼다. `tools/regress.sh`의 세 hash가 그대로인지로 확인한다 |
+
 ## 원본 SKILL.md 대응표
 
 원본은 828990b의 skills/op55/SKILL.md(83줄)다. 줄마다 새 위치가 하나 이상 있다.
 
 | 원본 줄 | 내용 | 새 위치 |
 | --- | --- | --- |
-| 1-4 | name, description, 트리거 문구 | op55-mode description. 영어·한국어 트리거를 그대로 두고, 영상 skillset의 음악 단계 트리거는 뺐다(그쪽은 작업 skill을 직접 읽는다) |
-| 6-8 | 들을 수 없는 작곡가라는 역할 | op55-mode 첫 문단, op55-compose 첫 문단 |
+| 1-4 | name, description, 트리거 문구 | btv-mode description. 영어·한국어 트리거를 그대로 두고, 영상 skillset의 음악 단계 트리거는 뺐다(그쪽은 작업 skill을 직접 읽는다) |
+| 6-8 | 들을 수 없는 작곡가라는 역할 | btv-mode 첫 문단, op55-compose 첫 문단 |
 | 10 | `S` 정의 | resolve-op55-tools 경로 절 |
 | 12-21 | setup, bank, cache | resolve-op55-tools 도구·bank 절 |
-| 23-32 | 입력·출력 계약 | op55-mode 결과와 완료, op55-compose 입력과 결과, op55-render 입력과 결과 |
+| 23-32 | 입력·출력 계약 | btv-mode 결과와 완료, op55-compose 입력과 결과, op55-render 입력과 결과 |
 | 34-38 | cue sheet, 격자, score 작성 | op55-compose 순서, create-cue 2단계 |
 | 39-43 | 렌더 명령과 시간 | resolve-op55-tools 명령 표, op55-render 음악 렌더, create-cue 3단계 |
 | 44-48 | verify 명령과 필수 항목 | op55-verify, create-cue 4단계 |
-| 49 | 납품 보고와 청취 요청, 요청 시만 preview | op55-mode 납품 문장, create-cue 5단계, op55-render preview 분기 |
+| 49 | 납품 보고와 청취 요청, 요청 시만 preview | btv-mode 납품 문장, create-cue 5단계, op55-render preview 분기 |
 | 51-59 | palette 표 | op55-compose palette, principle-arrange-for-the-picture |
 | 63 | 음악 API·loop·미확인 오디오 금지 | op55-compose 지켜야 할 것, resolve-op55-tools 라이선스와 금지 |
 | 64 | 결정성 | op55-compose 지켜야 할 것, op55-render |
 | 65 | 나레이션 대역 | principle-protect-the-voice |
 | 66 | 큰 hit는 다운비트에 | op55-compose 지켜야 할 것, principle-arrange-for-the-picture |
 | 67 | sampled 싱크 지점 | op55-compose 지켜야 할 것, op55-verify onset |
-| 68 | credits | op55-compose, op55-render·op55-verify 반환, op55-mode 완료 |
-| 69 | 같은 문제가 두 번이면 기록 | op55-mode 경험 남기기, op55-compose와 op55-verify의 기록 문장 |
-| 71-73 | 영상 skillset 연결 | resolve-op55-tools/references/output-contract.md, op55-mode 경계 |
+| 68 | credits | op55-compose, op55-render·op55-verify 반환, btv-mode 완료 |
+| 69 | 같은 문제가 두 번이면 기록 | btv-mode 경험 남기기, op55-compose와 op55-verify의 기록 문장 |
+| 71-73 | 영상 skillset 연결 | resolve-op55-tools/references/output-contract.md, btv-mode 경계 |
 | 75-83 | references 색인 | 각 reference를 소유한 skill의 본문 |
 
 ## 옮긴 파일과 바뀐 문서
@@ -113,12 +124,13 @@ score.md:43은 "격자가 1 ms 안에서 같으면 그림을 다시 렌더할 �
 
 ## 진입 정책과 언어
 
-name은 영어 kebab-case, SKILL.md 본문·description·default_prompt는 한국어다(변환 계획 §2). 옮긴 references는 원문 영어를 유지한다. op55-mode의 description에는 영어 사용자도 자연어로 진입할 수 있게 원래의 영어 트리거 문구를 남겼다. 사용자가 2026-10-24에 이 언어 배치를 유지하기로 했다. op55-mode만 자연어 자동 진입이고(Q1) 나머지는 명시 호출이다. Claude Code는 `disable-model-invocation`, Codex는 `policy.allow_implicit_invocation`으로 표시한다.
+name은 영어 kebab-case, SKILL.md 본문·description·default_prompt는 한국어다(변환 계획 §2). 옮긴 references는 원문 영어를 유지한다. btv-mode의 description에는 영어 사용자도 자연어로 진입할 수 있게 원래의 영어 트리거 문구를 남겼다. 사용자가 2026-10-24에 이 언어 배치를 유지하기로 했다. btv-mode만 자연어 자동 진입이고(Q1) 나머지는 명시 호출이다. Claude Code는 `disable-model-invocation`, Codex는 `policy.allow_implicit_invocation`으로 표시한다.
 
 <!-- skillset:policy:start -->
 | mode | 자연어 자동 호출 |
 | --- | --- |
-| `op55-mode` | `true` |
+| `btv-mode` | `true` |
+| `mz-mode` | `true` |
 
 leaf skill과 principle의 자동 호출은 `false`다.
 <!-- skillset:policy:end -->
@@ -130,7 +142,7 @@ leaf skill과 principle의 자동 호출은 `false`다.
 | 소비자 | 가정하던 것 | 상태 |
 | --- | --- | --- |
 | tools/regress.sh, tools/art/demo-video.sh | skills/op55/scripts | 고침 |
-| README.md, README.ko.md | skill 하나, 예전 링크와 트리, `/op55` | 고침: 여덟 skill 설치, `/op55-mode`, 예전 사본 제거 명령 |
+| README.md, README.ko.md | skill 하나, 예전 링크와 트리, `/op55` | 고침: 여덟 skill 설치, `/op55-mode`, 예전 사본 제거 명령. 2026-11-12부터 입구는 `/btv-mode`이고 0.2 사본은 `remove op55-mode`로 지운다 |
 | THIRD_PARTY.md | vendor와 fonts의 예전 경로 | 고침 |
 | skills/resolve-op55-tools/scripts/vendor/README.md | 재빌드 예시의 출력 경로 | 고침. 문서만 바꾸고 vendor 바이트는 그대로다. PR #3도 이 파일에 fflate 문장을 더했다 |
 | PR #3이 더한 CONTRIBUTING.md, tools/test_regress.py, .github/workflows/check.yml | skills/op55/scripts | 고침. check.yml은 main의 문법 검사·macOS 음질 회귀 job에 skillset job을 더한 한 파일이다. CONTRIBUTING.md에 skillset 검사 두 줄을 더했다 |
@@ -267,12 +279,65 @@ preview는 설치본 경로로 starter WAV에 `--check`를 한 번 돌렸다. 19
 | starter 렌더 뒤 verify.py | loudness, grid, onset, energy 줄이 전과 같이 나옴. `--mix`는 알 수 없는 인자로 거부됨 |
 | skills/ 안 소비자 이름 | 문서에는 없음. 남은 곳은 lib 주석과 기본 seed 문자열 |
 
+## mz-mode 추가(2026-11-12)
+
+BGM의 재료가 될 악기 소리를 논문이나 문서화된 기법에서 만들고, 출처가 말한 성질을 수치로 확인한 뒤, 사용자가 들어 보고 승인한 소리만 btv-mode가 쓰게 하는 두 번째 mode다. 계기는 홍찬 최의 글 「AI 코딩: 냅킨에서 악기까지」(에이전트가 논문을 근거로 JP-8000 Super Saw 웹 악기를 만든 과정)다. 그 글은 소리가 맞는지를 귀로 확인했다. op55는 사람이 듣기 전에 출처가 말한 성질을 렌더 결과에서 잰다.
+
+### 구성과 선택 이유
+
+| 요소 | 남긴 이유 |
+| --- | --- |
+| mode `mz-mode` | 사람의 역할이 바뀐다. btv-mode에서 사람은 완성된 cue를 마지막에 듣는다. 여기서는 소리 재료를 하나씩 들어 승인한다. 두 mode는 서로를 부르지 않고 소리 라이브러리 파일로만 잇는다 |
+| playbook `build-sound`, `revise-sound` | 출발 상태가 다르다. 새 소리는 묘사나 출처에서, 수정은 기존 패키지·판정 기록·stale 상태에서 출발하고 다시 들을 범위가 다르다 |
+| skill `op55-sound` | 출처 찾기, 패키지 작성, 오디션, 판정 기록, 목록. 한 소리의 수명을 한 skill이 맡는다. 처음 안의 세 skill(출처, 제작, 오디션)은 서로 따로 부를 일이 없어 합쳤다 |
+| principle `principle-measure-what-the-source-states` | 상수, 프리셋 축, claim을 정하는 판단을 바꾼다. Super Saw에서 출처가 비운 하이패스·앨리어싱·폭을 모델이 정하지 않고 오디션 축으로 올렸다 |
+| `op55-verify`의 소리 오디션 절 | 수치 판정의 정본을 한 곳에 둔다. `verify.py --sound`가 claim과 적합성을 잰다 |
+
+뺀 후보: 측정만 하는 별도 skill(op55-verify와 규칙이 갈라짐), 승인 규칙 principle(스크립트가 막는 쪽이 강함), 샘플 악기 playbook(첫 판 범위 밖, 같은 흐름에 나중에 붙일 수 있음).
+
+### 계약을 정한 방법
+
+승인된 소리가 쌓인 뒤 계약을 바꾸면 모든 소리를 다시 들어야 하므로, 설계안 두 개를 다른 회사 모델에게서 받아 비교했다(Claude Opus 5.5, Codex gpt-6.1-sol). 심사는 Codex가 읽기 전용으로 했다. 두 안이 같은 결론에 닿은 것: 악기 코드는 믹서를 모르는 순수 함수이고 PCM만 돌려준다, 승인 상태는 저장하지 않고 매번 다시 계산한다, 승인 없이 렌더하는 길은 score를 받지 않는 오디션뿐이다, 프리셋은 승인된 값으로 고정한다.
+
+| 결정 | 이유 |
+| --- | --- |
+| Claude 안을 기반으로 했다. 심사자는 Codex 안을 권했다(18 대 17) | Codex 안은 소리 바이트가 같아도 Node patch나 엔진 파일이 바뀌면 다시 듣게 한다(심사 점수 1/5). Claude 안의 결함(판정 경합, 레지스트리 우회, 주석 오탐, provenance 누락)은 국소적으로 고칠 수 있었다 |
+| 승인은 들은 증거 렌더의 바이트에 묶고 렌더할 때마다 다시 확인한다 | 승인이 "사용자가 들은 그 샘플"을 뜻하게 한다. op55 DSP나 Node가 샘플을 바꾸면 스스로 stale이 된다 |
+| 오디션 폴더는 digest마다 새로 만들고 다시 쓰지 않는다(Codex 안) | 늦게 온 판정이 새 클립에 붙는 경합을 없앤다 |
+| 측정은 `verify.py --sound`(Codex 안) | op55는 이미 numpy를 요구한다. 수치 판정이 verify.py 한 곳에 남는다 |
+| score가 recipe를 pin한다(Codex 안을 recipe 단위로) | 다시 승인한 프리셋이 예전 cue의 소리를 조용히 바꾸지 않는다. render 바이트가 아니라 recipe에 묶어, Node 변경 뒤 같은 값을 다시 승인해도 pin이 유지된다 |
+| `INSTRUMENTS`와 `DEFAULT_MIX`를 freeze했다 | score가 레지스트리에 렌더러를 등록해 검사를 우회하는 길을 막는다. 검사는 작업 약속을 지키는 장치이지 보안 경계가 아니라고 문서에 적었다 |
+
+### Super Saw 출처를 고른 방법
+
+Szabo(2010) 학위논문을 기준으로 하고 39C3(2025) 펌웨어 분석과 대조했다. 오프셋은 0.54센트 안에서 맞았다. detune knob은 11차 다항식이 펌웨어 표와 최대 23센트 어긋나(knob 120-126) Szabo의 실측 17점을 단조 보간했다. 하이패스의 차수·컷오프, 앨리어싱 처리, 폭은 출처에 없어 오디션 축(2×2×2, 8 클립)으로 올렸다. 포럼의 2.5×f0 하이패스 추정은 기본음을 약 15 dB 깎아 Szabo의 서술과 어긋나므로 축에서 뺐다. 홍찬 최의 데모 코드(라이선스 없음)와 gearmulator·`ccrma/music220a` 예제(GPL)는 읽기만 하고 복사하지 않았다.
+
+### 검증 기록
+
+| 검사 | 결과 |
+| --- | --- |
+| `tools/regress.sh` | eroica, pstack-harness, starter 모두 ✓. 엔진 변경 전후 같음 |
+| `node --test tools/test_engine.mjs tools/test_version.mjs tools/test_sounds.mjs` | 30 pass, 0 fail. 승인 없음, pin 불일치, 값·voice·render 변경, 음역 밖 음, 레지스트리 쓰기, 바뀐 클립에 대한 판정, 복사한 폴더를 각각 거절. 일부러 고장 낸 네 동작(렌더 무시, 주석 제거 없음, 클립 hash 확인 없음, id 필터 없음)이 각 테스트를 실패시킴 |
+| starter cue의 verify.py 출력 | 변경 전후 50줄이 같고 WAV가 바이트까지 같음 |
+| Super Saw `verify.py --sound` | 8/8 claim 통과. 일곱 partial이 Table 1 비율과 0.01센트 안, detune 네 점이 Table 2와 0.01센트 안, side 대 centre가 Table 3과 0.04 dB 안 |
+| gate 비용(fixture) | 승인 확인 중앙값 29.5 ms(proof 10.2초 렌더 포함), pin 거절 0.11 ms |
+| `python3 scripts/check.py .` | 11 skills, 2 modes, 4 playbooks, 5 leaves, 4 principles, 0 warnings |
+
+### 확인하지 못한 것
+
+| 항목 | 상태 | 닫을 조건 |
+| --- | --- | --- |
+| Super Saw의 실제 소리 | unverified | 사용자가 오디션 클립 8개를 듣고 판정 |
+| CI에서 `test_sounds.mjs` | 실행 안 함 | fixture render hash가 macOS arm64, Node 22에서 고정됨. Ubuntu에서 같은지 확인한 뒤 CI에 넣음 |
+| 문서만 보고 두 번째 소리를 만드는 흐름 | 아래 기록 참고 | 새 세션이 mz-mode 문서만으로 두 번째 소리를 오디션까지 만듦 |
+| knob 0.94 위의 detune | 출처 없음 | 프리셋은 0.5만 씀. 쓰려면 펌웨어 표를 출처로 삼을지 사용자가 정함 |
+
 ## 확인하지 못한 것
 
 | 항목 | 상태 | 닫을 조건 |
 | --- | --- | --- |
 | 실제 음악 품질 | unverified | 사용자가 렌더된 WAV를 전체 청취하고 질감·흐름·영상/대사 적합성을 판정 |
-| 새 세션 진입의 나머지 조합 | 일부 확인(사용자 결정으로 추가 시험 안 함) | Claude 자연어(경로·제작)와 Codex 명시는 통과. Claude 명시(`/op55-mode`)와 Codex 자연어는 미확인. 진입 문제가 보고되면 같은 설치본으로 각 1회 시험 |
+| 새 이름 `btv-mode`로의 진입 | unverified(2026-11-12 이름 변경 뒤 시험 안 함) | 이름 변경 전에는 Claude 자연어(경로·제작)와 Codex 명시(`$op55-mode`)가 통과했다. 새 설치본으로 Claude 명시(`/btv-mode`), Claude 자연어, Codex 명시(`$btv-mode`)를 각 1회 시험 |
 | op55-verify 위생 문장의 효과 | 문장만 넣음 | 다음 실제 제작 세션에서 verify 로그와 dbg/가 프로젝트 안에 남고 삭제 전에 묻는지 확인 |
 | GitHub 원격 설치 형식 | 확인함(cd7f370) | 빈 Git 프로젝트에 `npx skills@1.7.4 add ynginkim/op55 -a claude-code -a codex -y`: 여덟 skill과 링크 여덟 개, 형제 경로의 setup --check 통과, 설치본이 main의 skills/와 같고 meta-harness skill이 섞이지 않음. 기록은 PR #2 코멘트 |
 | 원격 CI | 확인함 | PR #2의 push·pull_request 실행 모두 통과. main merge 뒤(aa54639)에는 세 job을 로그로 확인했다. skillset(ubuntu): check 경고 0, selftest 49 tests, install smoke 8개·참조 114건. structural: 문법 검사와 test_regress. audio-regression(macos-15-arm64, Node 22.23.2, bank cache 복원 뒤 크기·SHA-256 확인): eroica, pstack-harness, starter 모두 ✓ |

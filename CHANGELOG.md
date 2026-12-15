@@ -4,6 +4,21 @@ Changes are grouped using [Keep a Changelog](https://keepachangelog.com/en/1.1.0
 
 ## [Unreleased]
 
+### Added
+- `mz-mode` (beta), a second entry that builds instrument sounds from papers or documented techniques, measures what the source states, renders loudness-matched audition clips, and records the user's verdict in their own words. Playbooks `build-sound` and `revise-sound`, the work skill `op55-sound`, and the principle `principle-measure-what-the-source-states`.
+- A personal sound library at `$OP55_SOUNDS` (default `.op55/sounds` in the home folder) and `scripts/sounds.mjs` (`list`, `--all`, `new`, `audition`, `verdict`).
+- `verify.py --sound` measures an audition's claims and fitness and writes `checks.json`.
+- A score can use an approved sound as an `ensemble` part: `{ sound, preset, recipe, pan?, gain?, sends? }`. Render refuses an unapproved, changed or unpinned sound before `compose()` runs, and records the sound's sources and constants in `music.meta.json` credits.
+- The beta covers `mz-mode`, `op55-sound`, `sounds.mjs`, `verify.py --sound` and the sound library contract. They can change in any release until a release note says they left beta. No sound has an approved verdict yet.
+- CI runs `tools/test_sounds.mjs` on Ubuntu with numpy and ffmpeg.
+- The first instrument, the Roland JP-8000 Super Saw from Szabo (2010), ships as an example package in `scripts/examples/sounds/supersaw/` (no verdicts).
+
+### Changed
+- **Breaking:** the entry skill `op55-mode` is now `btv-mode`: `/btv-mode` in Claude Code and `$btv-mode` in Codex. Its playbooks, the work skills, the principles and the render engine are unchanged, and the three example renders keep their approved hashes. After running `add` again, remove the old copy with `npx skills@1.7.4 remove op55-mode` (add `-g` for a global install).
+- `skillset.json` now forbids `op55-mode` in the files `scripts/check.py` lints (skills including `agents/*.yaml`, READMEs, tools, workflows). Only the README upgrade notes may name it. DESIGN.md and CHANGELOG.md are outside that scope and keep their records.
+- `INSTRUMENTS` and `DEFAULT_MIX` are frozen. Scores without a sound part render byte-identical.
+- README: the Heiligenstadt and Eroica sentences now match the sources (the letter was never sent; "first great work" had no source), and the metronome credits Winkel's mechanism.
+
 ## [0.2.0] - 2026-10-25
 
 ### Changed
